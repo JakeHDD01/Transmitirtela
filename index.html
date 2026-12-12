@@ -3,103 +3,292 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Screen Share</title>
+<title>Lumi</title>
 <style>
+  :root {
+    --bg: #0a0912; --rail: #07060d; --side: #11101c; --main: #0d0c17;
+    --line: #22203a; --txt: #ece9ff; --muted: #8c86a8; --card: #0c0b16;
+    --p: #8b5cf6; --b: #3b82f6; --r: #f43f5e;
+  }
   * { box-sizing: border-box; }
   body {
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background: #0f1115; color: #e8e8ea; margin: 0; padding: 24px;
-    display: flex; justify-content: center; min-height: 100vh;
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #2a1657 0%, transparent 45%),
+                radial-gradient(circle at 100% 100%, #10246b 0%, transparent 40%), var(--bg);
+    color: var(--txt); min-height: 100vh;
   }
-  .card {
-    background: #1a1d24; border-radius: 14px; padding: 24px;
-    width: 100%; max-width: 960px; height: fit-content;
-  }
-  h1 { font-size: 22px; margin: 0 0 16px; }
-  h2 { font-size: 16px; margin: 20px 0 8px; color: #aab; }
-  input {
-    width: 100%; padding: 10px 12px; margin: 4px 0; border-radius: 8px;
-    border: 1px solid #333; background: #0f1115; color: #e8e8ea; font-size: 15px;
-  }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  /* ---------- botões e campos ---------- */
   button {
-    padding: 10px 16px; margin: 4px 4px 4px 0; border: 0; border-radius: 8px;
-    background: #4f7cff; color: #fff; font-size: 15px; cursor: pointer;
+    font: inherit; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer;
+    background: linear-gradient(135deg, var(--p), var(--b)); color: #fff;
+    transition: transform .15s, filter .15s;
   }
   button:hover { filter: brightness(1.1); }
-  button.sec { background: #333a46; }
-  button.danger { background: #c94452; }
-  button:disabled { opacity: .5; cursor: default; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .row > * { flex: 1; min-width: 160px; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-  .tabs button.active { background: #4f7cff; }
-  .tabs button:not(.active) { background: #333a46; }
-  .hidden { display: none !important; }
-  video {
-    width: 100%; background: #000; border-radius: 10px; margin-top: 14px;
-    aspect-ratio: 16 / 9;
+  button:active { transform: scale(.97); }
+  button.sec { background: #1d1a31; color: var(--txt); }
+  button.danger { background: var(--r); }
+  button.sm { padding: 7px 12px; font-size: 14px; }
+  input {
+    width: 100%; font: inherit; padding: 11px 13px; margin: 5px 0; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--txt); outline: none;
+    transition: border-color .15s, box-shadow .15s;
   }
-  #status { font-size: 14px; color: #9aa3b2; min-height: 20px; margin-top: 10px; }
-  .live { color: #ff5566; font-weight: 600; margin-top: 10px; }
-  ul { padding-left: 18px; margin: 6px 0; }
-  li { margin: 4px 0; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  input:focus { border-color: var(--p); box-shadow: 0 0 0 3px #8b5cf622; }
+
+  /* ---------- login ---------- */
+  #auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .authCard {
+    width: min(380px, 100%); background: #13111fcc; border: 1px solid var(--line);
+    border-radius: 20px; padding: 30px; backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px #0008; animation: rise .4s ease;
+  }
+  .brand {
+    font-size: 34px; font-weight: 800; text-align: center; margin: 0 0 6px;
+    background: linear-gradient(135deg, var(--p), var(--b), var(--r));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { text-align: center; color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { flex: 1; background: #1d1a31; color: var(--muted); }
+  .tabs button.on { background: linear-gradient(135deg, var(--p), var(--b)); color: #fff; }
+  .authCard button.full { width: 100%; margin-top: 8px; }
+
+  /* ---------- layout ---------- */
+  #app { display: grid; grid-template-columns: 78px 250px 1fr; height: 100vh; animation: rise .3s ease; }
+  #rail {
+    background: var(--rail); display: flex; flex-direction: column; align-items: center;
+    gap: 12px; padding: 14px 0; overflow-y: auto;
+  }
+  #side { background: var(--side); border-right: 1px solid var(--line); padding: 16px 12px; overflow-y: auto; }
+  #main { background: var(--main); display: flex; flex-direction: column; min-width: 0; }
+  .grow { flex: 1; }
+  .sep { width: 28px; height: 1px; background: var(--line); margin: 2px 0; }
+
+  /* ---------- bolhas de servidor / grupo ---------- */
+  .bubble {
+    position: relative; width: 50px; height: 50px; border-radius: 18px; padding: 0;
+    display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff;
+    text-shadow: 0 1px 3px #0006; background-size: cover; background-position: center;
+    transition: border-radius .25s, transform .2s, box-shadow .25s;
+  }
+  .bubble:hover { border-radius: 50%; }
+  .bubble.on { border-radius: 50%; box-shadow: 0 0 0 2px #ffffff40, 0 0 20px #8b5cf6aa; }
+  .bubble.add { background: #1d1a31; color: var(--r); font-size: 26px; font-weight: 400; }
+  .bubble .dot { border-color: var(--rail); }
+
+  /* ---------- avatar e presença ---------- */
+  .av {
+    position: relative; width: 40px; height: 40px; border-radius: 14px; flex-shrink: 0;
+    display: grid; place-items: center; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #0005;
+    cursor: pointer; background-size: cover; background-position: center;
+  }
+  .av.sm { width: 34px; height: 34px; border-radius: 11px; font-size: 13px; }
+  .av.xl { width: 96px; height: 96px; border-radius: 26px; font-size: 34px; border: 4px solid var(--side); }
+  .dot {
+    position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%;
+    background: #6b7280; border: 3px solid var(--main);
+  }
+  .av.sm .dot { width: 10px; height: 10px; border-width: 2px; right: -2px; bottom: -2px; }
+  .dot[data-st="online"] { background: #22c55e; }
+  .dot[data-st="away"] { background: #eab308; }
+  .dot[data-st="busy"] { background: #ef4444; }
+
+  /* ---------- barra lateral ---------- */
+  #side header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 18px; }
+  #side h3 { margin: 0; font-size: 17px; word-break: break-word; }
+  #side header button { padding: 7px 11px; font-size: 13px; }
+  .label { display: flex; justify-content: space-between; align-items: center; color: var(--muted);
+    font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 6px; }
+  .label button { padding: 2px 9px; font-size: 16px; background: #1d1a31; color: var(--txt); }
+  .chan {
+    display: block; width: 100%; text-align: left; background: transparent; color: var(--muted);
+    padding: 9px 12px; margin: 2px 0; font-size: 15px; border-radius: 8px;
+  }
+  .chan:hover { background: #1a1830; color: var(--txt); filter: none; transform: none; }
+  .chan.on { background: linear-gradient(90deg, #8b5cf633, transparent); color: var(--txt); }
+  .mem {
+    display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer;
+  }
+  .mem:hover { background: #1a1830; }
+  .mem b { font-size: 14px; display: block; }
+  .mem small { color: var(--muted); font-size: 12px; }
+
+  /* ---------- chat ---------- */
+  .chatHead {
+    padding: 16px 22px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 16px;
+    background: #0d0c17cc; backdrop-filter: blur(6px);
+  }
+  #messages { flex: 1; overflow-y: auto; padding: 16px 22px; }
+  .msg { display: flex; gap: 12px; padding: 4px 0; animation: rise .25s ease; }
+  .msg.cont { padding-top: 0; }
+  .msg.cont .gutter { width: 40px; flex-shrink: 0; }
+  .body { min-width: 0; }
+  .meta { display: flex; gap: 10px; align-items: baseline; }
+  .meta b { font-size: 15px; }
+  .meta span { font-size: 12px; color: var(--muted); }
+  .txt { font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .composer { display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--line); }
+  .composer input { margin: 0; border-radius: 14px; }
+  .composer button { border-radius: 14px; padding: 0 22px; }
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  .empty .brand { font-size: 56px; margin-bottom: 4px; }
+
+  /* ---------- modais ---------- */
+  .overlay { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .box {
+    background: var(--side); border: 1px solid var(--line); border-radius: 18px;
+    padding: 22px; width: min(380px, 100%); animation: rise .25s ease;
+  }
+  .box h3 { margin: 0 0 10px; }
+  .box .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .box select { width: 100%; background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+
+  .pBox {
+    width: min(440px, 100%); max-height: 92vh; overflow-y: auto; background: var(--side);
+    border: 1px solid var(--line); border-radius: 20px; animation: rise .25s ease;
+  }
+  .pBanner { height: 120px; }
+  .pInner { padding: 0 22px 22px; }
+  .pInner .av.xl { margin-top: -48px; }
+  .pInner h2 { margin: 10px 0 0; font-size: 1.5rem; word-break: break-word; }
+  .handle { color: var(--muted); margin-bottom: 8px; }
+  .pStat { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+  .pStat .dot { position: static; border: 0; width: 10px; height: 10px; }
+  .bio { margin: 12px 0; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .pBtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
+  .pInner label { display: block; margin: 12px 0 2px; color: var(--muted); font-size: 13px; }
+  .pInner input, .pInner textarea, .pInner select {
+    width: 100%; font: inherit; background: var(--card); color: var(--txt);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0;
+  }
+  .pInner textarea { resize: vertical; }
+  .editAv { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+  .editAv .av.xl { margin: 0; }
+  .col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .tbtn {
+    display: inline-block; cursor: pointer; border-radius: 10px; padding: 7px 12px; font-size: 14px;
+    font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--p), var(--b));
+  }
+  .swatches { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .sw { width: 36px; height: 36px; border-radius: 50%; padding: 0; border: 3px solid transparent; }
+  .sw.on { border-color: #fff; }
+  .err { color: #ff8aa0; font-size: .9rem; margin: 8px 0; min-height: 1.2em; }
+
+  #toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 120px);
+    background: #1d1a31; border: 1px solid var(--line); padding: 12px 18px; border-radius: 12px;
+    transition: transform .3s; z-index: 20; max-width: 90vw;
+  }
+  #toast.show { transform: translate(-50%, 0); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 760px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; height: auto; min-height: 100vh; }
+    #rail { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 10px; justify-content: flex-start; }
+    .grow { display: none; }
+    #side { border-right: 0; border-bottom: 1px solid var(--line); max-height: 260px; }
+    #main { min-height: 60vh; }
+  }
 </style>
 </head>
 <body>
-<div class="card">
 
-  <!-- LOGIN / CADASTRO -->
-  <section id="auth">
-    <h1>Screen Share</h1>
+<!-- LOGIN -->
+<section id="auth">
+  <div class="authCard">
+    <div class="brand">Lumi</div>
+    <p class="tagline">Conversas, grupos e tela compartilhada</p>
     <div class="tabs">
-      <button id="tabLogin" class="active">Entrar</button>
-      <button id="tabSignup" class="sec">Criar conta</button>
+      <button id="tabLogin" class="on">Entrar</button>
+      <button id="tabSignup">Criar conta</button>
     </div>
 
     <div id="loginForm">
       <input id="loginUser" placeholder="usuário ou email" autocomplete="username">
       <input id="loginPass" type="password" placeholder="senha" autocomplete="current-password">
-      <button id="loginBtn">Entrar</button>
+      <button id="loginBtn" class="full">Entrar</button>
     </div>
 
     <div id="signupForm" class="hidden">
       <input id="newUser" placeholder="novo usuário (sem espaços)" autocomplete="username">
       <input id="newEmail" type="email" placeholder="email" autocomplete="email">
       <input id="newPass" type="password" placeholder="senha (mínimo 6 caracteres)" autocomplete="new-password">
-      <button id="signupBtn">Criar conta</button>
+      <button id="signupBtn" class="full">Criar conta</button>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ÁREA LOGADA -->
-  <section id="app" class="hidden">
-    <div class="topbar">
-      <div>Logado como <b id="me"></b></div>
-      <button id="logoutBtn" class="sec">Sair</button>
+<!-- APP -->
+<section id="app" class="hidden">
+  <nav id="rail">
+    <div id="spaces" style="display:flex;flex-direction:column;align-items:center;gap:12px;"></div>
+    <button id="newSpaceBtn" class="bubble add" title="Criar servidor ou grupo">+</button>
+    <div class="grow"></div>
+    <button id="myAvatar" class="bubble" title="Meu perfil"></button>
+  </nav>
+
+  <aside id="side">
+    <div id="emptySide" class="muted">Escolha um servidor ou grupo na barra à esquerda.</div>
+    <div id="sideContent" class="hidden">
+      <header>
+        <div>
+          <h3 id="spaceName"></h3>
+          <div id="spaceKind" class="muted"></div>
+        </div>
+        <button id="inviteBtn" class="sec">Convidar</button>
+      </header>
+      <div class="label">
+        <span id="channelsTitle">Canais</span>
+        <button id="addChannelBtn" title="Novo canal">+</button>
+      </div>
+      <div id="channelList"></div>
+
+      <div class="label"><span>Membros</span><span id="memCount"></span></div>
+      <div id="memberList"></div>
     </div>
+  </aside>
 
-    <h2>Amigos</h2>
-    <div class="row">
-      <input id="friendName" placeholder="username do amigo">
-      <button id="addFriendBtn">Adicionar</button>
+  <main id="main">
+    <div id="emptyState" class="empty">
+      <div class="brand">Lumi</div>
+      <p class="muted">Crie um servidor ou um grupo (até 10 pessoas) para começar.</p>
     </div>
-    <ul id="friendList"><li>Nenhum amigo ainda.</li></ul>
-
-    <h2>Sala</h2>
-    <input id="roomId" placeholder="id da sala (ex: sala-do-time)">
-    <div class="row" style="margin-top:8px">
-      <button id="shareBtn">Compartilhar tela</button>
-      <button id="stopBtn" class="danger" disabled>Parar transmissão</button>
-      <button id="joinBtn">Assistir sala</button>
-      <button id="leaveBtn" class="sec" disabled>Sair da sala</button>
+    <div id="chatArea" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <div class="chatHead" id="chatTitle"></div>
+      <div id="messages"></div>
+      <div class="composer">
+        <input id="msgInput" placeholder="Enviar mensagem..." autocomplete="off">
+        <button id="sendBtn">Enviar</button>
+      </div>
     </div>
+  </main>
+</section>
 
-    <div id="liveInfo" class="live hidden"></div>
-    <video id="remote" autoplay playsinline controls></video>
-  </section>
-
-  <div id="status"></div>
+<!-- MODAL GENÉRICO -->
+<div id="modal" class="overlay hidden">
+  <div class="box">
+    <h3 id="mTitle"></h3>
+    <div id="mFields"></div>
+    <div class="btns">
+      <button id="mCancel" class="sec">Cancelar</button>
+      <button id="mOk">OK</button>
+    </div>
+  </div>
 </div>
+
+<!-- MODAL DE PERFIL -->
+<div id="pModal" class="overlay hidden">
+  <div class="pBox">
+    <div id="pBanner" class="pBanner"></div>
+    <div id="pBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -108,8 +297,8 @@ import {
   signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion,
-  collection, addDoc, onSnapshot, deleteDoc
+  getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, arrayUnion,
+  collection, query, where, orderBy, limit, onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ============ CONFIG DO SEU PROJETO ============
@@ -126,44 +315,163 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
+const MAX_GROUP = 10;
+const ONLINE_MS = 3 * 60 * 1000;
+const STATUS_OPTS = [["online", "Online"], ["away", "Ausente"], ["busy", "Ocupado"], ["invisible", "Invisível"]];
+const STATUS_LABEL = Object.fromEntries([...STATUS_OPTS, ["offline", "Offline"]]);
+const BANNERS = [
+  "linear-gradient(135deg,#8b5cf6,#3b82f6)",
+  "linear-gradient(135deg,#f43f5e,#8b5cf6)",
+  "linear-gradient(135deg,#3b82f6,#06b6d4)",
+  "linear-gradient(135deg,#f43f5e,#f59e0b)",
+  "linear-gradient(135deg,#10b981,#3b82f6)"
+];
+
+// ---------- utilidades ----------
 const $ = id => document.getElementById(id);
-const setStatus = msg => $("status").textContent = msg;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const grad = s => {
+  let h = 0;
+  for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `linear-gradient(135deg, hsl(${h} 85% 62%), hsl(${(h + 70) % 360} 85% 58%))`;
+};
+const initials = s => String(s || "?").slice(0, 2).toUpperCase();
+const hora = t => t?.toDate ? t.toDate().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "…";
+const kindLabel = sp => sp.kind === "server" ? "Servidor · sem limite" : `Grupo · ${sp.members.length}/${MAX_GROUP}`;
+const bannerBg = p => BANNERS[Number.isInteger(p?.banner) ? p.banner : 0] ?? BANNERS[0];
+// só aceita imagens geradas pelo próprio app (base64), evitando injeção no style
+const photo = uid => {
+  const a = profiles.get(uid)?.avatar || "";
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a) ? a : "";
+};
 
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 3000);
+}
+
+function ask({ title, ok = "OK", fields }) {
+  return new Promise(resolve => {
+    $("mTitle").textContent = title;
+    $("mOk").textContent = ok;
+    $("mFields").innerHTML = fields.map(f => {
+      if (f.options) {
+        return `<select id="mf_${f.id}">${f.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
+      }
+      return `<input id="mf_${f.id}" placeholder="${esc(f.placeholder)}" autocomplete="off">`;
+    }).join("");
+    $("modal").classList.remove("hidden");
+    fields[0] && $("mf_" + fields[0].id).focus();
+
+    const close = value => {
+      $("modal").classList.add("hidden");
+      $("mOk").onclick = null;
+      $("mCancel").onclick = null;
+      resolve(value);
+    };
+    $("mCancel").onclick = () => close(null);
+    $("mOk").onclick = () => close(Object.fromEntries(
+      fields.map(f => [f.id, $("mf_" + f.id).value.trim()])
+    ));
+  });
+}
+
+function traduzErro(e) {
+  switch (e.code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found": return "Usuário ou senha incorretos";
+    case "auth/email-already-in-use": return "Esse email já está cadastrado";
+    case "auth/weak-password": return "Senha fraca (mínimo 6 caracteres)";
+    case "auth/invalid-email": return "Email inválido";
+    default: return e.message;
+  }
+}
+
+async function run(fn) {
+  try { await fn(); } catch (e) { toast(traduzErro(e)); }
+}
+
+async function resolveUids(text) {
+  const out = [];
+  for (const un of text.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)) {
+    const s = await getDoc(doc(db, "usernames", un));
+    if (!s.exists()) throw new Error(`"${un}" não existe`);
+    if (!out.includes(s.data().uid)) out.push(s.data().uid);
+  }
+  return out;
+}
+
+// Redimensiona para um quadrado (corte central) e devolve JPEG em base64
+function resizeImage(file, size = 256) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("Não foi possível ler essa imagem.")); };
+    img.src = url;
+  });
+}
+
+// ---------- estado ----------
 let me = null;
-let myProfile = null;
-let friendsUnsub = null;
-let shareStream = null;
-let sharerPcs = new Map();
-let sharerUnsubs = [];
-let viewerPc = null;
-let viewerUnsubs = [];
-let currentRoomRef = null;
+let unsubs = [];
+let chatUnsub = null;
+let channelsUnsub = null;
+let servers = [];
+let groups = [];
+let current = null;     // { kind, id, name, members, channelId, channelName, msgRef }
+let lastMsgs = null;    // docs do chat aberto (para re-renderizar quando um perfil muda)
+const profiles = new Map();   // uid -> dados do perfil
+const watchers = new Map();   // uid -> unsubscribe
+let profOpen = null;          // uid do perfil aberto no modal
+let editMode = false;
+let draft = null;
+let signingUp = false;
 
-// ---------- ABAS LOGIN / CADASTRO ----------
-$("tabLogin").onclick = () => {
-  $("loginForm").classList.remove("hidden");
-  $("signupForm").classList.add("hidden");
-  $("tabLogin").className = "active";
-  $("tabSignup").className = "sec";
-};
-$("tabSignup").onclick = () => {
-  $("signupForm").classList.remove("hidden");
-  $("loginForm").classList.add("hidden");
-  $("tabSignup").className = "active";
-  $("tabLogin").className = "sec";
-};
+// ---------- login / cadastro ----------
+function switchTab(which) {
+  const login = which === "login";
+  $("loginForm").classList.toggle("hidden", !login);
+  $("signupForm").classList.toggle("hidden", login);
+  $("tabLogin").classList.toggle("on", login);
+  $("tabSignup").classList.toggle("on", !login);
+}
+$("tabLogin").onclick = () => switchTab("login");
+$("tabSignup").onclick = () => switchTab("signup");
 
-// ---------- AUTH ----------
+function newProfile(username) {
+  return {
+    username, displayName: username, bio: "", status: "online", banner: 0, avatar: "",
+    createdAt: serverTimestamp(), lastSeen: serverTimestamp()
+  };
+}
+
 async function signup(username, email, pass) {
   const u = username.trim().toLowerCase();
   if (!/^[a-z0-9_.]{3,20}$/.test(u)) throw new Error("Usuário: 3 a 20 caracteres (letras, números, _ ou .)");
   const ref = doc(db, "usernames", u);
   if ((await getDoc(ref)).exists()) throw new Error("Esse usuário já existe");
-  const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
-  await setDoc(ref, { uid: cred.user.uid, email: email.trim() });
-  await setDoc(doc(db, "users", cred.user.uid), { username: u, friends: [] });
+  signingUp = true;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
+    await setDoc(ref, { uid: cred.user.uid, email: email.trim() });
+    await setDoc(doc(db, "users", cred.user.uid), newProfile(u));
+  } finally {
+    signingUp = false;
+  }
 }
 
 async function login(id, pass) {
@@ -176,218 +484,479 @@ async function login(id, pass) {
   await signInWithEmailAndPassword(auth, email, pass);
 }
 
-$("signupBtn").onclick = async () => {
-  try {
-    setStatus("Criando conta...");
-    await signup($("newUser").value, $("newEmail").value, $("newPass").value);
-    setStatus("");
-  } catch (e) { alert(e.message); setStatus(""); }
-};
+$("signupBtn").onclick = () => run(() => signup($("newUser").value, $("newEmail").value, $("newPass").value));
+$("loginBtn").onclick = () => run(() => login($("loginUser").value, $("loginPass").value));
 
-$("loginBtn").onclick = async () => {
-  try {
-    setStatus("Entrando...");
-    await login($("loginUser").value, $("loginPass").value);
-    setStatus("");
-  } catch (e) { alert(e.message); setStatus(""); }
-};
-
-$("logoutBtn").onclick = async () => {
-  await leaveRoom();
-  await stopSharing();
-  await signOut(auth);
-};
-
+// ---------- sessão ----------
 onAuthStateChanged(auth, async user => {
+  teardown();
   me = user;
   $("auth").classList.toggle("hidden", !!user);
   $("app").classList.toggle("hidden", !user);
-
-  if (friendsUnsub) { friendsUnsub(); friendsUnsub = null; }
   if (!user) return;
 
-  friendsUnsub = onSnapshot(doc(db, "users", user.uid), async snap => {
-    myProfile = snap.data();
-    $("me").textContent = myProfile?.username ?? user.email;
-    renderFriends(myProfile?.friends ?? []);
-  });
+  if (!signingUp) await ensureProfile(user).catch(() => {});
+  ensureWatch(user.uid);
+  listenSpaces();
+  heartbeat();
+  renderAll();
+  showEmpty();
 });
 
-// ---------- AMIGOS ----------
-async function renderFriends(uids) {
-  const list = $("friendList");
-  if (!uids.length) { list.innerHTML = "<li>Nenhum amigo ainda.</li>"; return; }
-  list.innerHTML = "";
-  for (const fid of uids) {
-    const f = await getDoc(doc(db, "users", fid));
-    const li = document.createElement("li");
-    li.textContent = f.exists() ? f.data().username : "(conta removida)";
-    list.appendChild(li);
+function teardown() {
+  unsubs.forEach(u => u()); unsubs = [];
+  chatUnsub?.(); channelsUnsub?.();
+  chatUnsub = channelsUnsub = null;
+  watchers.forEach(u => u()); watchers.clear();
+  profiles.clear();
+  current = null; servers = []; groups = []; lastMsgs = null;
+  profOpen = null; editMode = false;
+  $("pModal").classList.add("hidden");
+}
+
+async function ensureProfile(user) {
+  const ref = doc(db, "users", user.uid);
+  if (!(await getDoc(ref)).exists()) {
+    await setDoc(ref, newProfile((user.email || "usuario").split("@")[0]));
   }
 }
 
-$("addFriendBtn").onclick = async () => {
-  const name = $("friendName").value.trim().toLowerCase();
-  if (!name) return;
-  if (name === myProfile?.username) return alert("Você não pode adicionar a si mesmo");
-  const snap = await getDoc(doc(db, "usernames", name));
-  if (!snap.exists()) return alert("Usuário não encontrado");
-  await updateDoc(doc(db, "users", me.uid), { friends: arrayUnion(snap.data().uid) });
-  $("friendName").value = "";
-  setStatus("Amigo adicionado!");
+// ---------- presença ----------
+function heartbeat() {
+  if (!me) return;
+  updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp() }).catch(() => {});
+}
+setInterval(() => { heartbeat(); paintDots(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) heartbeat(); });
+
+function presence(p) {
+  if (!p || !p.lastSeen || p.status === "invisible") return "offline";
+  if (Date.now() - p.lastSeen.toMillis() > ONLINE_MS) return "offline";
+  return p.status || "online";
+}
+
+function paintDots() {
+  document.querySelectorAll("[data-dot]").forEach(el => {
+    el.dataset.st = presence(profiles.get(el.dataset.dot));
+  });
+  document.querySelectorAll("[data-stxt]").forEach(el => {
+    el.textContent = STATUS_LABEL[presence(profiles.get(el.dataset.stxt))];
+  });
+}
+
+// ---------- perfis em tempo real ----------
+function ensureWatch(uid) {
+  if (!uid || watchers.has(uid)) return;
+  watchers.set(uid, onSnapshot(doc(db, "users", uid), s => {
+    profiles.set(uid, s.exists() ? s.data({ serverTimestamps: "estimate" }) : null);
+    renderAll();
+  }, () => {}));
+}
+
+function nameOf(uid, fallback = "usuário") {
+  const p = profiles.get(uid);
+  return p?.displayName || p?.username || fallback;
+}
+
+function avatarHTML(uid, name, cls = "av") {
+  const pic = photo(uid);
+  const bg = pic ? `url('${pic}') center/cover` : grad(name);
+  return `<div class="${cls}" data-uid="${esc(uid)}" style="background:${bg}" title="Ver perfil">` +
+    `${pic ? "" : esc(initials(name))}<i class="dot" data-dot="${esc(uid)}"></i></div>`;
+}
+
+function renderAll() {
+  if (!me) return;
+  renderMe();
+  if (lastMsgs) renderMessages(lastMsgs);
+  renderMembers();
+  if (profOpen && !editMode) fillView(profOpen);
+  paintDots();
+}
+
+function renderMe() {
+  const b = $("myAvatar");
+  const name = nameOf(me.uid, me.email || "?");
+  const pic = photo(me.uid);
+  b.style.background = pic ? `url('${pic}') center/cover` : grad(name);
+  b.innerHTML = (pic ? "" : esc(initials(name))) + `<i class="dot" data-dot="${esc(me.uid)}"></i>`;
+}
+
+// ---------- espaços (servidores e grupos) ----------
+function showEmpty() {
+  $("emptyState").classList.remove("hidden");
+  $("chatArea").classList.add("hidden");
+  $("emptySide").classList.remove("hidden");
+  $("sideContent").classList.add("hidden");
+}
+
+function listenSpaces() {
+  const uid = me.uid;
+  unsubs.push(onSnapshot(
+    query(collection(db, "servers"), where("members", "array-contains", uid)),
+    s => { servers = s.docs.map(d => ({ kind: "server", id: d.id, ...d.data() })); renderSpaces(); }
+  ));
+  unsubs.push(onSnapshot(
+    query(collection(db, "groups"), where("members", "array-contains", uid)),
+    s => { groups = s.docs.map(d => ({ kind: "group", id: d.id, ...d.data() })); renderSpaces(); }
+  ));
+}
+
+function bubble(sp) {
+  const b = document.createElement("button");
+  b.className = "bubble" + (current?.id === sp.id ? " on" : "");
+  b.title = sp.name + (sp.kind === "group" ? " (grupo)" : "");
+  b.style.background = grad(sp.name);
+  b.textContent = initials(sp.name);
+  b.onclick = () => openSpace(sp);
+  return b;
+}
+
+function renderSpaces() {
+  if (current) {
+    const fresh = [...servers, ...groups].find(s => s.id === current.id);
+    if (!fresh) {
+      current = null;
+      showEmpty();
+    } else {
+      current = { ...fresh, channelId: current.channelId, channelName: current.channelName, msgRef: current.msgRef };
+      $("spaceKind").textContent = kindLabel(fresh);
+    }
+  }
+  const box = $("spaces");
+  box.innerHTML = "";
+  servers.forEach(sp => box.appendChild(bubble(sp)));
+  if (servers.length && groups.length) {
+    const sep = document.createElement("div");
+    sep.className = "sep";
+    box.appendChild(sep);
+  }
+  groups.forEach(sp => box.appendChild(bubble(sp)));
+  renderMembers();
+}
+
+function openSpace(sp) {
+  current = { ...sp, channelId: null, channelName: null, msgRef: null };
+  channelsUnsub?.();
+  chatUnsub?.();
+  lastMsgs = null;
+
+  $("emptyState").classList.add("hidden");
+  $("emptySide").classList.add("hidden");
+  $("sideContent").classList.remove("hidden");
+  $("spaceName").textContent = sp.name;
+  $("spaceKind").textContent = kindLabel(sp);
+  $("channelsTitle").textContent = sp.kind === "server" ? "Canais" : "Conversa";
+  $("addChannelBtn").classList.toggle("hidden", sp.kind !== "server");
+  $("channelList").innerHTML = "";
+
+  if (sp.kind === "server") {
+    channelsUnsub = onSnapshot(
+      query(collection(db, "servers", sp.id, "channels"), orderBy("createdAt")),
+      s => renderChannels(s.docs)
+    );
+  } else {
+    setChat(["groups", sp.id, "messages"], sp.name);
+  }
+  renderSpaces();
+  renderMembers();
+}
+
+function renderChannels(docs) {
+  const list = $("channelList");
+  list.innerHTML = "";
+  docs.forEach(d => {
+    const b = document.createElement("button");
+    b.className = "chan" + (current.channelId === d.id ? " on" : "");
+    b.textContent = "# " + d.data().name;
+    b.onclick = () => pickChannel(d.id, d.data().name);
+    list.appendChild(b);
+  });
+  if (!current.channelId && docs.length) pickChannel(docs[0].id, docs[0].data().name);
+}
+
+function pickChannel(id, name) {
+  current.channelId = id;
+  current.channelName = name;
+  setChat(["servers", current.id, "channels", id, "messages"], "# " + name);
+  document.querySelectorAll(".chan").forEach(el => el.classList.toggle("on", el.textContent === "# " + name));
+}
+
+function setChat(path, title) {
+  chatUnsub?.();
+  const ref = collection(db, ...path);
+  current.msgRef = ref;
+  $("chatTitle").textContent = title;
+  $("emptyState").classList.add("hidden");
+  $("chatArea").classList.remove("hidden");
+  chatUnsub = onSnapshot(query(ref, orderBy("createdAt"), limit(200)), s => {
+    lastMsgs = s.docs;
+    renderMessages(s.docs);
+  });
+}
+
+function renderMembers() {
+  const list = $("memberList");
+  if (!current || !list || !me) return;
+  $("memCount").textContent = current.members.length;
+  list.innerHTML = "";
+  current.members.forEach(uid => {
+    ensureWatch(uid);
+    const row = document.createElement("div");
+    row.className = "mem";
+    row.innerHTML = `${avatarHTML(uid, nameOf(uid), "av sm")}` +
+      `<div><b>${esc(nameOf(uid))}</b><small data-stxt="${esc(uid)}"></small></div>`;
+    row.onclick = () => openProfile(uid);
+    list.appendChild(row);
+  });
+  paintDots();
+}
+
+// ---------- mensagens ----------
+function renderMessages(docs) {
+  const box = $("messages");
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = "";
+  let prev = null;
+  docs.forEach(d => {
+    const m = d.data();
+    ensureWatch(m.uid);
+    const same = prev && prev.uid === m.uid;
+    const name = nameOf(m.uid, m.username);
+    const row = document.createElement("div");
+    row.className = "msg" + (same ? " cont" : "");
+    row.innerHTML = same
+      ? `<div class="gutter"></div><div class="body"><div class="txt">${esc(m.text)}</div></div>`
+      : `${avatarHTML(m.uid, name)}
+         <div class="body">
+           <div class="meta"><b>${esc(name)}</b><span>${hora(m.createdAt)}</span></div>
+           <div class="txt">${esc(m.text)}</div>
+         </div>`;
+    box.appendChild(row);
+    prev = m;
+  });
+  if (atBottom) box.scrollTop = box.scrollHeight;
+  paintDots();
+}
+
+async function send() {
+  const text = $("msgInput").value.trim();
+  if (!text || !current?.msgRef) return;
+  $("msgInput").value = "";
+  try {
+    await addDoc(current.msgRef, {
+      text: text.slice(0, 2000),
+      uid: me.uid,
+      username: profiles.get(me.uid)?.username ?? "usuário",
+      createdAt: serverTimestamp()
+    });
+  } catch (e) { toast("Não foi possível enviar: " + e.message); }
+}
+$("sendBtn").onclick = send;
+$("msgInput").onkeydown = e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
 };
 
-// ---------- SALA ----------
-function getRoomId() {
-  const id = $("roomId").value.trim();
-  if (!id) { alert("Digite um id de sala"); return null; }
-  return id;
-}
-
-function setLive(text) {
-  $("liveInfo").textContent = text;
-  $("liveInfo").classList.toggle("hidden", !text);
-}
-
-// ---------- QUEM TRANSMITE ----------
-$("shareBtn").onclick = async () => {
-  const roomId = getRoomId();
-  if (!roomId) return;
+// ---------- criar espaço ----------
+$("newSpaceBtn").onclick = async () => {
+  const v = await ask({
+    title: "Criar espaço", ok: "Criar",
+    fields: [
+      { id: "kind", options: ["Servidor", "Grupo (até 10 pessoas)"] },
+      { id: "name", placeholder: "nome (ex: Time da Noite)" },
+      { id: "people", placeholder: "usuários separados por vírgula (opcional)" }
+    ]
+  });
+  if (!v || !v.name) return;
+  const kind = v.kind.startsWith("Grupo") ? "group" : "server";
 
   try {
-    shareStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-  } catch {
-    return setStatus("Compartilhamento cancelado.");
-  }
+    const invited = await resolveUids(v.people || "");
+    const members = [me.uid, ...invited.filter(u => u !== me.uid)];
+    if (kind === "group" && members.length > MAX_GROUP) throw new Error("Grupos aceitam no máximo 10 pessoas");
 
-  shareStream.getVideoTracks()[0].onended = () => stopSharing();
-
-  currentRoomRef = doc(db, "rooms", roomId);
-  await setDoc(currentRoomRef, { sharer: me.uid, active: true }, { merge: true });
-
-  const unsub = onSnapshot(collection(currentRoomRef, "viewers"), snap => {
-    snap.docChanges().forEach(ch => {
-      if (ch.type !== "added" || !shareStream) return;
-      connectViewer(ch.doc.id, ch.doc.data().offer, shareStream);
+    const ref = await addDoc(collection(db, kind === "server" ? "servers" : "groups"), {
+      name: v.name, members, ownerUid: me.uid, createdAt: serverTimestamp()
     });
-  });
-  sharerUnsubs.push(unsub);
-
-  $("shareBtn").disabled = true;
-  $("stopBtn").disabled = false;
-  setLive(`Transmitindo na sala "${roomId}"`);
-  setStatus("");
+    if (kind === "server") {
+      await addDoc(collection(db, "servers", ref.id, "channels"), { name: "geral", createdAt: serverTimestamp() });
+    }
+    toast(kind === "server" ? "Servidor criado!" : "Grupo criado!");
+  } catch (e) { toast(e.message); }
 };
 
-async function connectViewer(viewerUid, offer, stream) {
-  if (sharerPcs.has(viewerUid)) return;
-  const vRef = doc(currentRoomRef, "viewers", viewerUid);
-  const pc = new RTCPeerConnection(ICE);
-  sharerPcs.set(viewerUid, pc);
-
-  stream.getTracks().forEach(t => pc.addTrack(t, stream));
-
-  pc.onicecandidate = e => {
-    if (e.candidate) addDoc(collection(vRef, "sharerCandidates"), e.candidate.toJSON());
-  };
-
-  await pc.setRemoteDescription(offer);
-  const answer = await pc.createAnswer();
-  await pc.setLocalDescription(answer);
-  await updateDoc(vRef, { answer: { type: answer.type, sdp: answer.sdp } });
-
-  const unsub = onSnapshot(collection(vRef, "viewerCandidates"), s =>
-    s.docChanges().forEach(c => {
-      if (c.type === "added") pc.addIceCandidate(c.doc.data()).catch(console.error);
-    })
-  );
-  sharerUnsubs.push(unsub);
-}
-
-async function stopSharing() {
-  sharerUnsubs.forEach(u => u());
-  sharerUnsubs = [];
-  sharerPcs.forEach(pc => pc.close());
-  sharerPcs.clear();
-
-  if (shareStream) shareStream.getTracks().forEach(t => t.stop());
-  shareStream = null;
-
-  if (currentRoomRef && me) {
-    await setDoc(currentRoomRef, { active: false }, { merge: true }).catch(() => {});
-  }
-  currentRoomRef = null;
-
-  $("shareBtn").disabled = false;
-  $("stopBtn").disabled = true;
-  setLive("");
-}
-
-$("stopBtn").onclick = stopSharing;
-
-// ---------- QUEM ASSISTE ----------
-$("joinBtn").onclick = async () => {
-  const roomId = getRoomId();
-  if (!roomId) return;
-  if (viewerPc) await leaveRoom();
-
-  currentRoomRef = doc(db, "rooms", roomId);
-  const vRef = doc(currentRoomRef, "viewers", me.uid);
-
-  viewerPc = new RTCPeerConnection(ICE);
-  viewerPc.addTransceiver("video", { direction: "recvonly" });
-  viewerPc.ontrack = e => { $("remote").srcObject = e.streams[0]; };
-
-  viewerPc.onicecandidate = e => {
-    if (e.candidate) addDoc(collection(vRef, "viewerCandidates"), e.candidate.toJSON());
-  };
-
-  const offer = await viewerPc.createOffer();
-  await viewerPc.setLocalDescription(offer);
-  await setDoc(vRef, { offer: { type: offer.type, sdp: offer.sdp } });
-
-  let answerApplied = false;
-  viewerUnsubs.push(onSnapshot(vRef, async snap => {
-    const d = snap.data();
-    if (d?.answer && !answerApplied) {
-      answerApplied = true;
-      await viewerPc.setRemoteDescription(d.answer);
-    }
-  }));
-
-  viewerUnsubs.push(onSnapshot(collection(vRef, "sharerCandidates"), s =>
-    s.docChanges().forEach(c => {
-      if (c.type === "added") viewerPc.addIceCandidate(c.doc.data()).catch(console.error);
-    })
-  ));
-
-  viewerUnsubs.push(onSnapshot(currentRoomRef, snap => {
-    if (snap.data()?.active === false) {
-      setLive("Transmissão encerrada");
-      $("remote").srcObject = null;
-    }
-  }));
-
-  $("joinBtn").disabled = true;
-  $("leaveBtn").disabled = false;
-  setLive(`Assistindo a sala "${roomId}"`);
-  setStatus("");
+// ---------- canais ----------
+$("addChannelBtn").onclick = async () => {
+  const v = await ask({ title: "Novo canal", ok: "Criar", fields: [{ id: "name", placeholder: "nome do canal" }] });
+  if (!v?.name || !current) return;
+  const name = v.name.toLowerCase().replace(/\s+/g, "-");
+  await addDoc(collection(db, "servers", current.id, "channels"), { name, createdAt: serverTimestamp() })
+    .catch(e => toast(e.message));
 };
 
-async function leaveRoom() {
-  viewerUnsubs.forEach(u => u());
-  viewerUnsubs = [];
-  if (viewerPc) { viewerPc.close(); viewerPc = null; }
-  if (currentRoomRef && me) {
-    await deleteDoc(doc(currentRoomRef, "viewers", me.uid)).catch(() => {});
-  }
-  $("remote").srcObject = null;
-  $("joinBtn").disabled = false;
-  $("leaveBtn").disabled = true;
-  setLive("");
+// ---------- convidar ----------
+$("inviteBtn").onclick = async () => {
+  if (!current) return;
+  const v = await ask({ title: "Convidar pessoas", ok: "Adicionar", fields: [{ id: "people", placeholder: "usernames separados por vírgula" }] });
+  if (!v?.people) return;
+
+  const col = current.kind === "server" ? "servers" : "groups";
+  try {
+    const uids = (await resolveUids(v.people)).filter(u => !current.members.includes(u));
+    if (!uids.length) return toast("Essas pessoas já estão no espaço");
+    if (current.kind === "group" && current.members.length + uids.length > MAX_GROUP) {
+      throw new Error(`Limite de ${MAX_GROUP} pessoas no grupo`);
+    }
+    await updateDoc(doc(db, col, current.id), { members: arrayUnion(...uids) });
+    toast("Convite enviado!");
+  } catch (e) { toast(e.message); }
+};
+
+// ============ PERFIL ============
+$("myAvatar").onclick = () => openProfile(me.uid);
+
+// clique em qualquer avatar (mensagens, membros) abre o perfil
+document.addEventListener("click", e => {
+  if (e.target.closest("#pModal")) return;
+  const el = e.target.closest("[data-uid]");
+  if (el && me) openProfile(el.dataset.uid);
+});
+
+$("pModal").onclick = e => { if (e.target.id === "pModal") closeProfile(); };
+
+function openProfile(uid) {
+  ensureWatch(uid);
+  profOpen = uid;
+  editMode = false;
+  fillView(uid);
+  $("pModal").classList.remove("hidden");
 }
 
-$("leaveBtn").onclick = leaveRoom;
+function closeProfile() {
+  $("pModal").classList.add("hidden");
+  profOpen = null;
+  editMode = false;
+}
+
+function fillView(uid) {
+  const p = profiles.get(uid);
+  const isMe = uid === me.uid;
+  const name = nameOf(uid);
+  const since = p?.createdAt?.toDate?.()?.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) ?? "";
+  $("pBanner").style.background = bannerBg(p);
+  $("pBody").innerHTML = `
+    <div class="pInner">
+      ${avatarHTML(uid, name, "av xl")}
+      <h2>${esc(name)}</h2>
+      <div class="handle">@${esc(p?.username || "?")}</div>
+      <div class="pStat"><i class="dot" data-dot="${esc(uid)}"></i><span data-stxt="${esc(uid)}"></span></div>
+      <p class="bio">${p?.bio ? esc(p.bio) : '<span class="muted">Sem bio ainda.</span>'}</p>
+      ${since ? `<div class="muted">Membro desde ${esc(since)}</div>` : ""}
+      <div class="pBtns">
+        ${isMe ? '<button id="pLogout" class="danger">Sair da conta</button><button id="pEdit">Editar perfil</button>' : ""}
+        <button id="pClose" class="sec">Fechar</button>
+      </div>
+    </div>`;
+  paintDots();
+}
+
+function openEdit() {
+  const p = profiles.get(me.uid) || {};
+  editMode = true;
+  draft = { avatar: photo(me.uid), banner: Number.isInteger(p.banner) ? p.banner : 0 };
+  $("pBanner").style.background = BANNERS[draft.banner] ?? BANNERS[0];
+  $("pBody").innerHTML = `
+    <div class="pInner">
+      <h2 style="margin-top:20px">Editar perfil</h2>
+      <div class="editAv">
+        <div id="ePrev" class="av xl"></div>
+        <div class="col">
+          <label class="tbtn">Trocar foto<input id="eFile" type="file" accept="image/*" hidden></label>
+          <button id="eRemoveAv" class="sec sm">Remover foto</button>
+        </div>
+      </div>
+
+      <label>Nome de exibição</label>
+      <input id="eName" maxlength="32" value="${esc(p.displayName || p.username || "")}">
+
+      <label>Bio</label>
+      <textarea id="eBio" maxlength="160" rows="3">${esc(p.bio || "")}</textarea>
+
+      <label>Status</label>
+      <select id="eStatus">
+        ${STATUS_OPTS.map(([k, l]) => `<option value="${k}" ${(p.status || "online") === k ? "selected" : ""}>${l}</option>`).join("")}
+      </select>
+
+      <label>Cor do banner</label>
+      <div class="swatches">
+        ${BANNERS.map((b, i) => `<button class="sw" data-b="${i}" style="background:${b}"></button>`).join("")}
+      </div>
+
+      <div id="eErr" class="err"></div>
+      <div class="pBtns">
+        <button id="eCancel" class="sec">Cancelar</button>
+        <button id="eSave">Salvar</button>
+      </div>
+    </div>`;
+  paintEdit();
+}
+
+function paintEdit() {
+  const prev = $("ePrev");
+  const nm = $("eName")?.value || nameOf(me.uid, me.email || "?");
+  prev.style.background = draft.avatar ? `url('${draft.avatar}') center/cover` : grad(nm);
+  prev.textContent = draft.avatar ? "" : initials(nm);
+  document.querySelectorAll(".sw").forEach(b => b.classList.toggle("on", +b.dataset.b === draft.banner));
+  $("pBanner").style.background = BANNERS[draft.banner] ?? BANNERS[0];
+}
+
+$("pBody").onclick = e => {
+  const sw = e.target.closest(".sw");
+  if (sw) { draft.banner = +sw.dataset.b; paintEdit(); return; }
+  const b = e.target.closest("button");
+  if (!b) return;
+  switch (b.id) {
+    case "pEdit": return openEdit();
+    case "pLogout": if (confirm("Sair da conta?")) { closeProfile(); signOut(auth); } return;
+    case "pClose":
+    case "eCancel": return closeProfile();
+    case "eRemoveAv": draft.avatar = ""; return paintEdit();
+    case "eSave": return saveProfile();
+  }
+};
+
+$("pBody").onchange = async e => {
+  if (e.target.id !== "eFile") return;
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    draft.avatar = await resizeImage(f, 256);
+    paintEdit();
+  } catch (err) {
+    $("eErr").textContent = err.message;
+  }
+};
+
+$("pBody").oninput = e => { if (e.target.id === "eName") paintEdit(); };
+
+async function saveProfile() {
+  const displayName = $("eName").value.trim();
+  if (!displayName) { $("eErr").textContent = "Escreva um nome de exibição."; return; }
+  try {
+    await setDoc(doc(db, "users", me.uid), {
+      displayName: displayName.slice(0, 32),
+      bio: $("eBio").value.trim().slice(0, 160),
+      status: $("eStatus").value,
+      banner: draft.banner,
+      avatar: draft.avatar
+    }, { merge: true });
+    toast("Perfil salvo!");
+    editMode = false;
+    fillView(me.uid);
+  } catch (e) {
+    $("eErr").textContent = "Não foi possível salvar. Tente de novo.";
+  }
+}
 </script>
 </body>
 </html>
