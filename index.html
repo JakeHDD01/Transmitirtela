@@ -28,6 +28,7 @@
   }
   button:hover { filter: brightness(1.1); }
   button:active { transform: scale(.97); }
+  button:disabled { opacity: .55; cursor: default; filter: none; transform: none; }
   button.sec { background: #1d1a31; color: var(--txt); }
   button.danger { background: var(--r); }
   button.sm { padding: 7px 12px; font-size: 14px; }
@@ -63,11 +64,11 @@
     gap: 12px; padding: 14px 0; overflow-y: auto;
   }
   #side { background: var(--side); border-right: 1px solid var(--line); padding: 16px 12px; overflow-y: auto; }
-  #main { background: var(--main); display: flex; flex-direction: column; min-width: 0; }
+  #main { background: var(--main); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .grow { flex: 1; }
   .sep { width: 28px; height: 1px; background: var(--line); margin: 2px 0; }
 
-  /* ---------- bolhas de servidor / grupo ---------- */
+  /* ---------- bolhas ---------- */
   .bubble {
     position: relative; width: 50px; height: 50px; border-radius: 18px; padding: 0;
     display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff;
@@ -77,7 +78,13 @@
   .bubble:hover { border-radius: 50%; }
   .bubble.on { border-radius: 50%; box-shadow: 0 0 0 2px #ffffff40, 0 0 20px #8b5cf6aa; }
   .bubble.add { background: #1d1a31; color: var(--r); font-size: 26px; font-weight: 400; }
+  .bubble.sec { background: #1d1a31; font-size: 22px; }
   .bubble .dot { border-color: var(--rail); }
+  .badge {
+    position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px;
+    border-radius: 9px; background: var(--r); color: #fff; font-size: 11px; font-weight: 700;
+    display: grid; place-items: center; border: 2px solid var(--rail);
+  }
 
   /* ---------- avatar e presença ---------- */
   .av {
@@ -109,14 +116,13 @@
   }
   .chan:hover { background: #1a1830; color: var(--txt); filter: none; transform: none; }
   .chan.on { background: linear-gradient(90deg, #8b5cf633, transparent); color: var(--txt); }
-  .mem {
-    display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer;
-  }
+  .mem { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer; }
   .mem:hover { background: #1a1830; }
   .mem b { font-size: 14px; display: block; }
   .mem small { color: var(--muted); font-size: 12px; }
 
   /* ---------- chat ---------- */
+  #chatArea { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .chatHead {
     padding: 16px 22px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 16px;
     background: #0d0c17cc; backdrop-filter: blur(6px);
@@ -135,6 +141,24 @@
   .composer button { border-radius: 14px; padding: 0 22px; }
   .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
   .empty .brand { font-size: 56px; margin-bottom: 4px; }
+
+  /* ---------- amigos ---------- */
+  #friendsView { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .fScroll { flex: 1; overflow-y: auto; padding: 18px 22px; }
+  .fAdd { display: flex; gap: 10px; }
+  .fAdd input { margin: 0; }
+  .fAdd button { white-space: nowrap; }
+  .fSec h4 { margin: 24px 0 8px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .frow {
+    display: flex; gap: 12px; align-items: center; background: var(--side);
+    border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  .fInfo { flex: 1; min-width: 0; }
+  .fInfo b { display: block; word-break: break-word; }
+  .fInfo small { color: var(--muted); }
+  .fAct { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .fAct button { padding: 7px 12px; font-size: 13px; }
+  .empt { color: var(--muted); font-size: 14px; margin: 4px 0; }
 
   /* ---------- modais ---------- */
   .overlay { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
@@ -192,6 +216,7 @@
     .grow { display: none; }
     #side { border-right: 0; border-bottom: 1px solid var(--line); max-height: 260px; }
     #main { min-height: 60vh; }
+    .fAct { justify-content: flex-start; }
   }
 </style>
 </head>
@@ -227,6 +252,7 @@
   <nav id="rail">
     <div id="spaces" style="display:flex;flex-direction:column;align-items:center;gap:12px;"></div>
     <button id="newSpaceBtn" class="bubble add" title="Criar servidor ou grupo">+</button>
+    <button id="friendsBtn" class="bubble sec" title="Amigos">👥<span id="friendBadge" class="badge hidden"></span></button>
     <div class="grow"></div>
     <button id="myAvatar" class="bubble" title="Meu perfil"></button>
   </nav>
@@ -257,12 +283,35 @@
       <div class="brand">Lumi</div>
       <p class="muted">Crie um servidor ou um grupo (até 10 pessoas) para começar.</p>
     </div>
-    <div id="chatArea" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+
+    <div id="chatArea" class="hidden">
       <div class="chatHead" id="chatTitle"></div>
       <div id="messages"></div>
       <div class="composer">
         <input id="msgInput" placeholder="Enviar mensagem..." autocomplete="off">
         <button id="sendBtn">Enviar</button>
+      </div>
+    </div>
+
+    <div id="friendsView" class="hidden">
+      <div class="chatHead">Amigos</div>
+      <div class="fScroll">
+        <div class="fAdd">
+          <input id="addFriendInput" placeholder="username do amigo" autocomplete="off">
+          <button id="addFriendBtn">Enviar pedido</button>
+        </div>
+        <div class="fSec">
+          <h4>Pedidos recebidos</h4>
+          <div id="reqIn"></div>
+        </div>
+        <div class="fSec">
+          <h4>Pedidos enviados</h4>
+          <div id="reqOut"></div>
+        </div>
+        <div class="fSec">
+          <h4>Seus amigos (<span id="friendCount">0</span>)</h4>
+          <div id="friendList"></div>
+        </div>
       </div>
     </div>
   </main>
@@ -297,7 +346,7 @@ import {
   signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, arrayUnion,
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, arrayUnion,
   collection, query, where, orderBy, limit, onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -341,7 +390,9 @@ const initials = s => String(s || "?").slice(0, 2).toUpperCase();
 const hora = t => t?.toDate ? t.toDate().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "…";
 const kindLabel = sp => sp.kind === "server" ? "Servidor · sem limite" : `Grupo · ${sp.members.length}/${MAX_GROUP}`;
 const bannerBg = p => BANNERS[Number.isInteger(p?.banner) ? p.banner : 0] ?? BANNERS[0];
-// só aceita imagens geradas pelo próprio app (base64), evitando injeção no style
+const fidOf = uid => [me.uid, uid].sort().join("_");
+
+// A foto fica no próprio perfil (Firestore) como data URL. Só aceita imagem gerada pelo app.
 const photo = uid => {
   const a = profiles.get(uid)?.avatar || "";
   return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a) ? a : "";
@@ -432,11 +483,12 @@ let chatUnsub = null;
 let channelsUnsub = null;
 let servers = [];
 let groups = [];
-let current = null;     // { kind, id, name, members, channelId, channelName, msgRef }
-let lastMsgs = null;    // docs do chat aberto (para re-renderizar quando um perfil muda)
-const profiles = new Map();   // uid -> dados do perfil
-const watchers = new Map();   // uid -> unsubscribe
-let profOpen = null;          // uid do perfil aberto no modal
+let current = null;          // { kind, id, name, members, channelId, channelName, msgRef }
+let lastMsgs = null;         // docs do chat aberto (re-renderiza quando um perfil muda)
+const profiles = new Map();  // uid -> dados do perfil
+const watchers = new Map();  // uid -> unsubscribe
+let friendships = [];        // { id, users, requester, status }
+let profOpen = null;         // uid do perfil aberto no modal
 let editMode = false;
 let draft = null;
 let signingUp = false;
@@ -498,6 +550,7 @@ onAuthStateChanged(auth, async user => {
   if (!signingUp) await ensureProfile(user).catch(() => {});
   ensureWatch(user.uid);
   listenSpaces();
+  listenFriends();
   heartbeat();
   renderAll();
   showEmpty();
@@ -509,6 +562,7 @@ function teardown() {
   chatUnsub = channelsUnsub = null;
   watchers.forEach(u => u()); watchers.clear();
   profiles.clear();
+  friendships = [];
   current = null; servers = []; groups = []; lastMsgs = null;
   profOpen = null; editMode = false;
   $("pModal").classList.add("hidden");
@@ -570,6 +624,7 @@ function renderAll() {
   renderMe();
   if (lastMsgs) renderMessages(lastMsgs);
   renderMembers();
+  renderFriends();
   if (profOpen && !editMode) fillView(profOpen);
   paintDots();
 }
@@ -582,14 +637,20 @@ function renderMe() {
   b.innerHTML = (pic ? "" : esc(initials(name))) + `<i class="dot" data-dot="${esc(me.uid)}"></i>`;
 }
 
-// ---------- espaços (servidores e grupos) ----------
+// ---------- troca de área principal ----------
+function showMain(which) {
+  $("emptyState").classList.toggle("hidden", which !== "empty");
+  $("chatArea").classList.toggle("hidden", which !== "chat");
+  $("friendsView").classList.toggle("hidden", which !== "friends");
+}
+
 function showEmpty() {
-  $("emptyState").classList.remove("hidden");
-  $("chatArea").classList.add("hidden");
+  showMain("empty");
   $("emptySide").classList.remove("hidden");
   $("sideContent").classList.add("hidden");
 }
 
+// ---------- espaços (servidores e grupos) ----------
 function listenSpaces() {
   const uid = me.uid;
   unsubs.push(onSnapshot(
@@ -640,8 +701,9 @@ function openSpace(sp) {
   channelsUnsub?.();
   chatUnsub?.();
   lastMsgs = null;
+  showMain("empty");
+  $("friendsBtn").classList.remove("on");
 
-  $("emptyState").classList.add("hidden");
   $("emptySide").classList.add("hidden");
   $("sideContent").classList.remove("hidden");
   $("spaceName").textContent = sp.name;
@@ -687,8 +749,7 @@ function setChat(path, title) {
   const ref = collection(db, ...path);
   current.msgRef = ref;
   $("chatTitle").textContent = title;
-  $("emptyState").classList.add("hidden");
-  $("chatArea").classList.remove("hidden");
+  showMain("chat");
   chatUnsub = onSnapshot(query(ref, orderBy("createdAt"), limit(200)), s => {
     lastMsgs = s.docs;
     renderMessages(s.docs);
@@ -704,7 +765,7 @@ function renderMembers() {
     ensureWatch(uid);
     const row = document.createElement("div");
     row.className = "mem";
-    row.innerHTML = `${avatarHTML(uid, nameOf(uid), "av sm")}` +
+    row.innerHTML = avatarHTML(uid, nameOf(uid), "av sm") +
       `<div><b>${esc(nameOf(uid))}</b><small data-stxt="${esc(uid)}"></small></div>`;
     row.onclick = () => openProfile(uid);
     list.appendChild(row);
@@ -794,7 +855,7 @@ $("addChannelBtn").onclick = async () => {
     .catch(e => toast(e.message));
 };
 
-// ---------- convidar ----------
+// ---------- convidar para servidor/grupo ----------
 $("inviteBtn").onclick = async () => {
   if (!current) return;
   const v = await ask({ title: "Convidar pessoas", ok: "Adicionar", fields: [{ id: "people", placeholder: "usernames separados por vírgula" }] });
@@ -812,10 +873,122 @@ $("inviteBtn").onclick = async () => {
   } catch (e) { toast(e.message); }
 };
 
+// ============ AMIGOS ============
+function listenFriends() {
+  unsubs.push(onSnapshot(
+    query(collection(db, "friendships"), where("users", "array-contains", me.uid)),
+    s => {
+      friendships = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      friendships.forEach(f => f.users.forEach(u => ensureWatch(u)));
+      renderAll();
+    }
+  ));
+}
+
+function friendRelation(uid) {
+  return friendships.find(f => f.id === fidOf(uid)) || null;
+}
+
+async function requestTo(uid) {
+  if (uid === me.uid) throw new Error("Você não pode adicionar a si mesmo");
+  const f = friendRelation(uid);
+  if (f?.status === "accepted") throw new Error("Vocês já são amigos");
+  if (f) {
+    if (f.requester === me.uid) throw new Error("Pedido já enviado");
+    return acceptFriend(f.id);  // a pessoa já tinha te mandado um pedido
+  }
+  await setDoc(doc(db, "friendships", fidOf(uid)), {
+    users: [me.uid, uid], requester: me.uid, status: "pending", createdAt: serverTimestamp()
+  });
+  toast("Pedido de amizade enviado!");
+}
+
+async function acceptFriend(fid) {
+  await updateDoc(doc(db, "friendships", fid), { status: "accepted" });
+  toast("Vocês agora são amigos!");
+}
+
+async function removeFriend(fid) {
+  await deleteDoc(doc(db, "friendships", fid));
+  toast("Pronto");
+}
+
+function openFriends() {
+  showMain("friends");
+  document.querySelectorAll("#spaces .bubble").forEach(b => b.classList.remove("on"));
+  $("friendsBtn").classList.add("on");
+  renderFriends();
+}
+$("friendsBtn").onclick = openFriends;
+
+$("addFriendBtn").onclick = () => run(async () => {
+  const name = $("addFriendInput").value.trim().toLowerCase();
+  if (!name) return;
+  const s = await getDoc(doc(db, "usernames", name));
+  if (!s.exists()) throw new Error("Usuário não encontrado");
+  await requestTo(s.data().uid);
+  $("addFriendInput").value = "";
+});
+$("addFriendInput").onkeydown = e => { if (e.key === "Enter") $("addFriendBtn").click(); };
+
+function renderFriends() {
+  if (!me || !$("friendList")) return;
+  const other = f => f.users.find(u => u !== me.uid);
+  const row = (uid, acts) => {
+    ensureWatch(uid);
+    const p = profiles.get(uid);
+    return `<div class="frow">${avatarHTML(uid, nameOf(uid), "av sm")}
+      <div class="fInfo">
+        <b>${esc(nameOf(uid))}</b>
+        <small>@${esc(p?.username || "?")} · <span data-stxt="${esc(uid)}"></span></small>
+      </div>
+      <div class="fAct">${acts}</div>
+    </div>`;
+  };
+
+  const inc = friendships.filter(f => f.status === "pending" && f.requester !== me.uid);
+  const out = friendships.filter(f => f.status === "pending" && f.requester === me.uid);
+  const frs = friendships.filter(f => f.status === "accepted");
+
+  $("reqIn").innerHTML = inc.map(f => row(other(f),
+    `<button data-act="accept" data-fid="${esc(f.id)}">Aceitar</button>
+     <button class="sec" data-act="remove" data-fid="${esc(f.id)}">Recusar</button>`
+  )).join("") || '<p class="empt">Nenhum pedido recebido.</p>';
+
+  $("reqOut").innerHTML = out.map(f => row(other(f),
+    `<button class="sec" data-act="remove" data-fid="${esc(f.id)}">Cancelar</button>`
+  )).join("") || '<p class="empt">Nenhum pedido enviado.</p>';
+
+  $("friendList").innerHTML = frs.map(f => row(other(f),
+    `<button class="sec" data-act="profile" data-pid="${esc(other(f))}">Perfil</button>
+     <button class="danger" data-act="remove" data-fid="${esc(f.id)}" data-ask="Remover este amigo?">Remover</button>`
+  )).join("") || '<p class="empt">Você ainda não tem amigos. Envie um pedido acima.</p>';
+
+  $("friendCount").textContent = frs.length;
+  const badge = $("friendBadge");
+  badge.textContent = inc.length;
+  badge.classList.toggle("hidden", inc.length === 0);
+  paintDots();
+}
+
+$("friendsView").onclick = async e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  const { act, fid, pid, ask: question } = b.dataset;
+  if (act === "profile") return openProfile(pid);
+  if (question && !confirm(question)) return;
+  try {
+    if (act === "accept") await acceptFriend(fid);
+    if (act === "remove") await removeFriend(fid);
+  } catch (err) {
+    toast("Não foi possível: " + err.message);
+  }
+};
+
 // ============ PERFIL ============
 $("myAvatar").onclick = () => openProfile(me.uid);
 
-// clique em qualquer avatar (mensagens, membros) abre o perfil
+// clique em qualquer avatar (mensagens, membros, amigos) abre o perfil
 document.addEventListener("click", e => {
   if (e.target.closest("#pModal")) return;
   const el = e.target.closest("[data-uid]");
@@ -838,6 +1011,15 @@ function closeProfile() {
   editMode = false;
 }
 
+function relBtn(uid) {
+  if (uid === me.uid) return "";
+  const f = friendRelation(uid);
+  if (!f) return '<button id="pAdd">Adicionar amigo</button>';
+  if (f.status === "accepted") return '<button id="pRemove" class="sec">Remover amigo</button>';
+  if (f.requester === me.uid) return '<button class="sec" disabled>Pedido enviado</button>';
+  return '<button id="pAccept">Aceitar pedido</button>';
+}
+
 function fillView(uid) {
   const p = profiles.get(uid);
   const isMe = uid === me.uid;
@@ -853,7 +1035,9 @@ function fillView(uid) {
       <p class="bio">${p?.bio ? esc(p.bio) : '<span class="muted">Sem bio ainda.</span>'}</p>
       ${since ? `<div class="muted">Membro desde ${esc(since)}</div>` : ""}
       <div class="pBtns">
-        ${isMe ? '<button id="pLogout" class="danger">Sair da conta</button><button id="pEdit">Editar perfil</button>' : ""}
+        ${isMe
+          ? '<button id="pLogout" class="danger">Sair da conta</button><button id="pEdit">Editar perfil</button>'
+          : relBtn(uid)}
         <button id="pClose" class="sec">Fechar</button>
       </div>
     </div>`;
@@ -863,8 +1047,7 @@ function fillView(uid) {
 function openEdit() {
   const p = profiles.get(me.uid) || {};
   editMode = true;
-  draft = { avatar: photo(me.uid), banner: Number.isInteger(p.banner) ? p.banner : 0 };
-  $("pBanner").style.background = BANNERS[draft.banner] ?? BANNERS[0];
+  draft = { url: photo(me.uid), data: null, removed: false, banner: Number.isInteger(p.banner) ? p.banner : 0 };
   $("pBody").innerHTML = `
     <div class="pInner">
       <h2 style="margin-top:20px">Editar perfil</h2>
@@ -903,9 +1086,10 @@ function openEdit() {
 
 function paintEdit() {
   const prev = $("ePrev");
+  const src = draft.data || draft.url;
   const nm = $("eName")?.value || nameOf(me.uid, me.email || "?");
-  prev.style.background = draft.avatar ? `url('${draft.avatar}') center/cover` : grad(nm);
-  prev.textContent = draft.avatar ? "" : initials(nm);
+  prev.style.background = src ? `url('${src}') center/cover` : grad(nm);
+  prev.textContent = src ? "" : initials(nm);
   document.querySelectorAll(".sw").forEach(b => b.classList.toggle("on", +b.dataset.b === draft.banner));
   $("pBanner").style.background = BANNERS[draft.banner] ?? BANNERS[0];
 }
@@ -920,8 +1104,11 @@ $("pBody").onclick = e => {
     case "pLogout": if (confirm("Sair da conta?")) { closeProfile(); signOut(auth); } return;
     case "pClose":
     case "eCancel": return closeProfile();
-    case "eRemoveAv": draft.avatar = ""; return paintEdit();
+    case "eRemoveAv": draft.data = null; draft.url = ""; draft.removed = true; return paintEdit();
     case "eSave": return saveProfile();
+    case "pAdd": return run(() => requestTo(profOpen));
+    case "pAccept": return run(() => acceptFriend(fidOf(profOpen)));
+    case "pRemove": if (confirm("Remover este amigo?")) return run(() => removeFriend(fidOf(profOpen)));
   }
 };
 
@@ -930,7 +1117,8 @@ $("pBody").onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
   try {
-    draft.avatar = await resizeImage(f, 256);
+    draft.data = await resizeImage(f, 256);
+    draft.removed = false;
     paintEdit();
   } catch (err) {
     $("eErr").textContent = err.message;
@@ -939,16 +1127,18 @@ $("pBody").onchange = async e => {
 
 $("pBody").oninput = e => { if (e.target.id === "eName") paintEdit(); };
 
+// Salva tudo no documento do próprio usuário (users/{uid}), inclusive a foto
 async function saveProfile() {
   const displayName = $("eName").value.trim();
   if (!displayName) { $("eErr").textContent = "Escreva um nome de exibição."; return; }
+  const avatar = draft.removed ? "" : (draft.data || draft.url || "");
   try {
     await setDoc(doc(db, "users", me.uid), {
       displayName: displayName.slice(0, 32),
       bio: $("eBio").value.trim().slice(0, 160),
       status: $("eStatus").value,
       banner: draft.banner,
-      avatar: draft.avatar
+      avatar
     }, { merge: true });
     toast("Perfil salvo!");
     editMode = false;
