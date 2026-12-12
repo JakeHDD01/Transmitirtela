@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Share</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #0f1115; color: #e8e8ea; margin: 0; padding: 24px;
+    display: flex; justify-content: center; min-height: 100vh;
+  }
+  .card {
+    background: #1a1d24; border-radius: 14px; padding: 24px;
+    width: 100%; max-width: 960px; height: fit-content;
+  }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  h2 { font-size: 16px; margin: 20px 0 8px; color: #aab; }
+  input {
+    width: 100%; padding: 10px 12px; margin: 4px 0; border-radius: 8px;
+    border: 1px solid #333; background: #0f1115; color: #e8e8ea; font-size: 15px;
+  }
+  button {
+    padding: 10px 16px; margin: 4px 4px 4px 0; border: 0; border-radius: 8px;
+    background: #4f7cff; color: #fff; font-size: 15px; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.1); }
+  button.sec { background: #333a46; }
+  button.danger { background: #c94452; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 160px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs button.active { background: #4f7cff; }
+  .tabs button:not(.active) { background: #333a46; }
+  .hidden { display: none !important; }
+  video {
+    width: 100%; background: #000; border-radius: 10px; margin-top: 14px;
+    aspect-ratio: 16 / 9;
+  }
+  #status { font-size: 14px; color: #9aa3b2; min-height: 20px; margin-top: 10px; }
+  .live { color: #ff5566; font-weight: 600; margin-top: 10px; }
+  ul { padding-left: 18px; margin: 6px 0; }
+  li { margin: 4px 0; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- LOGIN / CADASTRO -->
+  <section id="auth">
+    <h1>Screen Share</h1>
+    <div class="tabs">
+      <button id="tabLogin" class="active">Entrar</button>
+      <button id="tabSignup" class="sec">Criar conta</button>
+    </div>
+
+    <div id="loginForm">
+      <input id="loginUser" placeholder="usuário ou email" autocomplete="username">
+      <input id="loginPass" type="password" placeholder="senha" autocomplete="current-password">
+      <button id="loginBtn">Entrar</button>
+    </div>
+
+    <div id="signupForm" class="hidden">
+      <input id="newUser" placeholder="novo usuário (sem espaços)" autocomplete="username">
+      <input id="newEmail" type="email" placeholder="email" autocomplete="email">
+      <input id="newPass" type="password" placeholder="senha (mínimo 6 caracteres)" autocomplete="new-password">
+      <button id="signupBtn">Criar conta</button>
+    </div>
+  </section>
+
+  <!-- ÁREA LOGADA -->
+  <section id="app" class="hidden">
+    <div class="topbar">
+      <div>Logado como <b id="me"></b></div>
+      <button id="logoutBtn" class="sec">Sair</button>
+    </div>
+
+    <h2>Amigos</h2>
+    <div class="row">
+      <input id="friendName" placeholder="username do amigo">
+      <button id="addFriendBtn">Adicionar</button>
+    </div>
+    <ul id="friendList"><li>Nenhum amigo ainda.</li></ul>
+
+    <h2>Sala</h2>
+    <input id="roomId" placeholder="id da sala (ex: sala-do-time)">
+    <div class="row" style="margin-top:8px">
+      <button id="shareBtn">Compartilhar tela</button>
+      <button id="stopBtn" class="danger" disabled>Parar transmissão</button>
+      <button id="joinBtn">Assistir sala</button>
+      <button id="leaveBtn" class="sec" disabled>Sair da sala</button>
+    </div>
+
+    <div id="liveInfo" class="live hidden"></div>
+    <video id="remote" autoplay playsinline controls></video>
+  </section>
+
+  <div id="status"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion,
+  collection, addDoc, onSnapshot, deleteDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ============ CONFIG DO SEU PROJETO ============
+const firebaseConfig = {
+  apiKey: "AIzaSyACbhplc-sZnUvrmk33TpZE3gVEfFsjZbE",
+  authDomain: "transmissaoonlinesabe.firebaseapp.com",
+  projectId: "transmissaoonlinesabe",
+  storageBucket: "transmissaoonlinesabe.firebasestorage.app",
+  messagingSenderId: "754587768908",
+  appId: "1:754587768908:web:fe77749d724879d611fce9"
+};
+// ===============================================
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+const $ = id => document.getElementById(id);
+const setStatus = msg => $("status").textContent = msg;
+
+let me = null;
+let myProfile = null;
+let friendsUnsub = null;
+let shareStream = null;
+let sharerPcs = new Map();
+let sharerUnsubs = [];
+let viewerPc = null;
+let viewerUnsubs = [];
+let currentRoomRef = null;
+
+// ---------- ABAS LOGIN / CADASTRO ----------
+$("tabLogin").onclick = () => {
+  $("loginForm").classList.remove("hidden");
+  $("signupForm").classList.add("hidden");
+  $("tabLogin").className = "active";
+  $("tabSignup").className = "sec";
+};
+$("tabSignup").onclick = () => {
+  $("signupForm").classList.remove("hidden");
+  $("loginForm").classList.add("hidden");
+  $("tabSignup").className = "active";
+  $("tabLogin").className = "sec";
+};
+
+// ---------- AUTH ----------
+async function signup(username, email, pass) {
+  const u = username.trim().toLowerCase();
+  if (!/^[a-z0-9_.]{3,20}$/.test(u)) throw new Error("Usuário: 3 a 20 caracteres (letras, números, _ ou .)");
+  const ref = doc(db, "usernames", u);
+  if ((await getDoc(ref)).exists()) throw new Error("Esse usuário já existe");
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
+  await setDoc(ref, { uid: cred.user.uid, email: email.trim() });
+  await setDoc(doc(db, "users", cred.user.uid), { username: u, friends: [] });
+}
+
+async function login(id, pass) {
+  let email = id.trim();
+  if (!email.includes("@")) {
+    const snap = await getDoc(doc(db, "usernames", email.toLowerCase()));
+    if (!snap.exists()) throw new Error("Usuário não encontrado");
+    email = snap.data().email;
+  }
+  await signInWithEmailAndPassword(auth, email, pass);
+}
+
+$("signupBtn").onclick = async () => {
+  try {
+    setStatus("Criando conta...");
+    await signup($("newUser").value, $("newEmail").value, $("newPass").value);
+    setStatus("");
+  } catch (e) { alert(e.message); setStatus(""); }
+};
+
+$("loginBtn").onclick = async () => {
+  try {
+    setStatus("Entrando...");
+    await login($("loginUser").value, $("loginPass").value);
+    setStatus("");
+  } catch (e) { alert(e.message); setStatus(""); }
+};
+
+$("logoutBtn").onclick = async () => {
+  await leaveRoom();
+  await stopSharing();
+  await signOut(auth);
+};
+
+onAuthStateChanged(auth, async user => {
+  me = user;
+  $("auth").classList.toggle("hidden", !!user);
+  $("app").classList.toggle("hidden", !user);
+
+  if (friendsUnsub) { friendsUnsub(); friendsUnsub = null; }
+  if (!user) return;
+
+  friendsUnsub = onSnapshot(doc(db, "users", user.uid), async snap => {
+    myProfile = snap.data();
+    $("me").textContent = myProfile?.username ?? user.email;
+    renderFriends(myProfile?.friends ?? []);
+  });
+});
+
+// ---------- AMIGOS ----------
+async function renderFriends(uids) {
+  const list = $("friendList");
+  if (!uids.length) { list.innerHTML = "<li>Nenhum amigo ainda.</li>"; return; }
+  list.innerHTML = "";
+  for (const fid of uids) {
+    const f = await getDoc(doc(db, "users", fid));
+    const li = document.createElement("li");
+    li.textContent = f.exists() ? f.data().username : "(conta removida)";
+    list.appendChild(li);
+  }
+}
+
+$("addFriendBtn").onclick = async () => {
+  const name = $("friendName").value.trim().toLowerCase();
+  if (!name) return;
+  if (name === myProfile?.username) return alert("Você não pode adicionar a si mesmo");
+  const snap = await getDoc(doc(db, "usernames", name));
+  if (!snap.exists()) return alert("Usuário não encontrado");
+  await updateDoc(doc(db, "users", me.uid), { friends: arrayUnion(snap.data().uid) });
+  $("friendName").value = "";
+  setStatus("Amigo adicionado!");
+};
+
+// ---------- SALA ----------
+function getRoomId() {
+  const id = $("roomId").value.trim();
+  if (!id) { alert("Digite um id de sala"); return null; }
+  return id;
+}
+
+function setLive(text) {
+  $("liveInfo").textContent = text;
+  $("liveInfo").classList.toggle("hidden", !text);
+}
+
+// ---------- QUEM TRANSMITE ----------
+$("shareBtn").onclick = async () => {
+  const roomId = getRoomId();
+  if (!roomId) return;
+
+  try {
+    shareStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+  } catch {
+    return setStatus("Compartilhamento cancelado.");
+  }
+
+  shareStream.getVideoTracks()[0].onended = () => stopSharing();
+
+  currentRoomRef = doc(db, "rooms", roomId);
+  await setDoc(currentRoomRef, { sharer: me.uid, active: true }, { merge: true });
+
+  const unsub = onSnapshot(collection(currentRoomRef, "viewers"), snap => {
+    snap.docChanges().forEach(ch => {
+      if (ch.type !== "added" || !shareStream) return;
+      connectViewer(ch.doc.id, ch.doc.data().offer, shareStream);
+    });
+  });
+  sharerUnsubs.push(unsub);
+
+  $("shareBtn").disabled = true;
+  $("stopBtn").disabled = false;
+  setLive(`Transmitindo na sala "${roomId}"`);
+  setStatus("");
+};
+
+async function connectViewer(viewerUid, offer, stream) {
+  if (sharerPcs.has(viewerUid)) return;
+  const vRef = doc(currentRoomRef, "viewers", viewerUid);
+  const pc = new RTCPeerConnection(ICE);
+  sharerPcs.set(viewerUid, pc);
+
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+
+  pc.onicecandidate = e => {
+    if (e.candidate) addDoc(collection(vRef, "sharerCandidates"), e.candidate.toJSON());
+  };
+
+  await pc.setRemoteDescription(offer);
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await updateDoc(vRef, { answer: { type: answer.type, sdp: answer.sdp } });
+
+  const unsub = onSnapshot(collection(vRef, "viewerCandidates"), s =>
+    s.docChanges().forEach(c => {
+      if (c.type === "added") pc.addIceCandidate(c.doc.data()).catch(console.error);
+    })
+  );
+  sharerUnsubs.push(unsub);
+}
+
+async function stopSharing() {
+  sharerUnsubs.forEach(u => u());
+  sharerUnsubs = [];
+  sharerPcs.forEach(pc => pc.close());
+  sharerPcs.clear();
+
+  if (shareStream) shareStream.getTracks().forEach(t => t.stop());
+  shareStream = null;
+
+  if (currentRoomRef && me) {
+    await setDoc(currentRoomRef, { active: false }, { merge: true }).catch(() => {});
+  }
+  currentRoomRef = null;
+
+  $("shareBtn").disabled = false;
+  $("stopBtn").disabled = true;
+  setLive("");
+}
+
+$("stopBtn").onclick = stopSharing;
+
+// ---------- QUEM ASSISTE ----------
+$("joinBtn").onclick = async () => {
+  const roomId = getRoomId();
+  if (!roomId) return;
+  if (viewerPc) await leaveRoom();
+
+  currentRoomRef = doc(db, "rooms", roomId);
+  const vRef = doc(currentRoomRef, "viewers", me.uid);
+
+  viewerPc = new RTCPeerConnection(ICE);
+  viewerPc.addTransceiver("video", { direction: "recvonly" });
+  viewerPc.ontrack = e => { $("remote").srcObject = e.streams[0]; };
+
+  viewerPc.onicecandidate = e => {
+    if (e.candidate) addDoc(collection(vRef, "viewerCandidates"), e.candidate.toJSON());
+  };
+
+  const offer = await viewerPc.createOffer();
+  await viewerPc.setLocalDescription(offer);
+  await setDoc(vRef, { offer: { type: offer.type, sdp: offer.sdp } });
+
+  let answerApplied = false;
+  viewerUnsubs.push(onSnapshot(vRef, async snap => {
+    const d = snap.data();
+    if (d?.answer && !answerApplied) {
+      answerApplied = true;
+      await viewerPc.setRemoteDescription(d.answer);
+    }
+  }));
+
+  viewerUnsubs.push(onSnapshot(collection(vRef, "sharerCandidates"), s =>
+    s.docChanges().forEach(c => {
+      if (c.type === "added") viewerPc.addIceCandidate(c.doc.data()).catch(console.error);
+    })
+  ));
+
+  viewerUnsubs.push(onSnapshot(currentRoomRef, snap => {
+    if (snap.data()?.active === false) {
+      setLive("Transmissão encerrada");
+      $("remote").srcObject = null;
+    }
+  }));
+
+  $("joinBtn").disabled = true;
+  $("leaveBtn").disabled = false;
+  setLive(`Assistindo a sala "${roomId}"`);
+  setStatus("");
+};
+
+async function leaveRoom() {
+  viewerUnsubs.forEach(u => u());
+  viewerUnsubs = [];
+  if (viewerPc) { viewerPc.close(); viewerPc = null; }
+  if (currentRoomRef && me) {
+    await deleteDoc(doc(currentRoomRef, "viewers", me.uid)).catch(() => {});
+  }
+  $("remote").srcObject = null;
+  $("joinBtn").disabled = false;
+  $("leaveBtn").disabled = true;
+  setLive("");
+}
+
+$("leaveBtn").onclick = leaveRoom;
+</script>
+</body>
+</html>
