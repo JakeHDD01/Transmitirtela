@@ -2,257 +2,100 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lumi</title>
 <style>
-  :root {
-    --bg: #0a0912; --rail: #07060d; --side: #11101c; --main: #0d0c17;
-    --line: #22203a; --txt: #ece9ff; --muted: #8c86a8; --card: #0c0b16;
-    --p: #8b5cf6; --b: #3b82f6; --r: #f43f5e;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background: radial-gradient(circle at 20% 0%, #2a1657 0%, transparent 45%),
-                radial-gradient(circle at 100% 100%, #10246b 0%, transparent 40%), var(--bg);
-    color: var(--txt); min-height: 100vh;
-  }
-  .hidden { display: none !important; }
-  .muted { color: var(--muted); font-size: 14px; }
-
-  /* ---------- botões e campos ---------- */
-  button {
-    font: inherit; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer;
-    background: linear-gradient(135deg, var(--p), var(--b)); color: #fff;
-    transition: transform .15s, filter .15s;
-  }
-  button:hover { filter: brightness(1.1); }
-  button:active { transform: scale(.97); }
-  button:disabled { opacity: .55; cursor: default; filter: none; transform: none; }
-  button.sec { background: #1d1a31; color: var(--txt); }
-  button.danger { background: var(--r); }
-  button.sm { padding: 7px 12px; font-size: 14px; }
-  input {
-    width: 100%; font: inherit; padding: 11px 13px; margin: 5px 0; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--card); color: var(--txt); outline: none;
-    transition: border-color .15s, box-shadow .15s;
-  }
-  input:focus { border-color: var(--p); box-shadow: 0 0 0 3px #8b5cf622; }
-
-  /* ---------- login ---------- */
-  #auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  .authCard {
-    width: min(380px, 100%); background: #13111fcc; border: 1px solid var(--line);
-    border-radius: 20px; padding: 30px; backdrop-filter: blur(10px);
-    box-shadow: 0 20px 60px #0008; animation: rise .4s ease;
-  }
-  .brand {
-    font-size: 34px; font-weight: 800; text-align: center; margin: 0 0 6px;
-    background: linear-gradient(135deg, var(--p), var(--b), var(--r));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .tagline { text-align: center; color: var(--muted); margin: 0 0 22px; font-size: 14px; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-  .tabs button { flex: 1; background: #1d1a31; color: var(--muted); }
-  .tabs button.on { background: linear-gradient(135deg, var(--p), var(--b)); color: #fff; }
-  .authCard button.full { width: 100%; margin-top: 8px; }
-
-  /* ---------- layout ---------- */
-  #app { display: grid; grid-template-columns: 78px 250px 1fr; height: 100vh; animation: rise .3s ease; }
-  #rail {
-    background: var(--rail); display: flex; flex-direction: column; align-items: center;
-    gap: 12px; padding: 14px 0; overflow-y: auto;
-  }
-  #side { background: var(--side); border-right: 1px solid var(--line); padding: 16px 12px; overflow-y: auto; }
-  #main { background: var(--main); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .grow { flex: 1; }
-  .sep { width: 28px; height: 1px; background: var(--line); margin: 2px 0; }
-
-  /* ---------- bolhas ---------- */
-  .bubble {
-    position: relative; width: 50px; height: 50px; border-radius: 18px; padding: 0;
-    display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff;
-    text-shadow: 0 1px 3px #0006; background-size: cover; background-position: center;
-    transition: border-radius .25s, transform .2s, box-shadow .25s;
-  }
-  .bubble:hover { border-radius: 50%; }
-  .bubble.on { border-radius: 50%; box-shadow: 0 0 0 2px #ffffff40, 0 0 20px #8b5cf6aa; }
-  .bubble.add { background: #1d1a31; color: var(--r); font-size: 26px; font-weight: 400; }
-  .bubble.sec { background: #1d1a31; font-size: 22px; }
-  .bubble .dot { border-color: var(--rail); }
-  .badge {
-    position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px;
-    border-radius: 9px; background: var(--r); color: #fff; font-size: 11px; font-weight: 700;
-    display: grid; place-items: center; border: 2px solid var(--rail);
-  }
-
-  /* ---------- avatar e presença ---------- */
-  .av {
-    position: relative; width: 40px; height: 40px; border-radius: 14px; flex-shrink: 0;
-    display: grid; place-items: center; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #0005;
-    cursor: pointer; background-size: cover; background-position: center;
-  }
-  .av.sm { width: 34px; height: 34px; border-radius: 11px; font-size: 13px; }
-  .av.xl { width: 96px; height: 96px; border-radius: 26px; font-size: 34px; border: 4px solid var(--side); }
-  .dot {
-    position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%;
-    background: #6b7280; border: 3px solid var(--main);
-  }
-  .av.sm .dot { width: 10px; height: 10px; border-width: 2px; right: -2px; bottom: -2px; }
-  .dot[data-st="online"] { background: #22c55e; }
-  .dot[data-st="away"] { background: #eab308; }
-  .dot[data-st="busy"] { background: #ef4444; }
-
-  /* ---------- barra lateral ---------- */
-  #side header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 18px; }
-  #side h3 { margin: 0; font-size: 17px; word-break: break-word; }
-  #side header button { padding: 7px 11px; font-size: 13px; }
-  .label { display: flex; justify-content: space-between; align-items: center; color: var(--muted);
-    font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 6px; }
-  .label button { padding: 2px 9px; font-size: 16px; background: #1d1a31; color: var(--txt); }
-  .chan {
-    display: block; width: 100%; text-align: left; background: transparent; color: var(--muted);
-    padding: 9px 12px; margin: 2px 0; font-size: 15px; border-radius: 8px;
-  }
-  .chan:hover { background: #1a1830; color: var(--txt); filter: none; transform: none; }
-  .chan.on { background: linear-gradient(90deg, #8b5cf633, transparent); color: var(--txt); }
-  .mem { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer; }
-  .mem:hover { background: #1a1830; }
-  .mem b { font-size: 14px; display: block; }
-  .mem small { color: var(--muted); font-size: 12px; }
-
-  /* ---------- chat ---------- */
-  #chatArea { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .chatHead {
-    padding: 16px 22px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 16px;
-    background: #0d0c17cc; backdrop-filter: blur(6px);
-  }
-  #messages { flex: 1; overflow-y: auto; padding: 16px 22px; }
-  .msg { display: flex; gap: 12px; padding: 4px 0; animation: rise .25s ease; }
-  .msg.cont { padding-top: 0; }
-  .msg.cont .gutter { width: 40px; flex-shrink: 0; }
-  .body { min-width: 0; }
-  .meta { display: flex; gap: 10px; align-items: baseline; }
-  .meta b { font-size: 15px; }
-  .meta span { font-size: 12px; color: var(--muted); }
-  .txt { font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
-  .composer { display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--line); }
-  .composer input { margin: 0; border-radius: 14px; }
-  .composer button { border-radius: 14px; padding: 0 22px; }
-  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
-  .empty .brand { font-size: 56px; margin-bottom: 4px; }
-
-  /* ---------- amigos ---------- */
-  #friendsView { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .fScroll { flex: 1; overflow-y: auto; padding: 18px 22px; }
-  .fAdd { display: flex; gap: 10px; }
-  .fAdd input { margin: 0; }
-  .fAdd button { white-space: nowrap; }
-  .fSec h4 { margin: 24px 0 8px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
-  .frow {
-    display: flex; gap: 12px; align-items: center; background: var(--side);
-    border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px;
-  }
-  .fInfo { flex: 1; min-width: 0; }
-  .fInfo b { display: block; word-break: break-word; }
-  .fInfo small { color: var(--muted); }
-  .fAct { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .fAct button { padding: 7px 12px; font-size: 13px; }
-  .empt { color: var(--muted); font-size: 14px; margin: 4px 0; }
-
-  /* ---------- modais ---------- */
-  .overlay { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
-  .box {
-    background: var(--side); border: 1px solid var(--line); border-radius: 18px;
-    padding: 22px; width: min(380px, 100%); animation: rise .25s ease;
-  }
-  .box h3 { margin: 0 0 10px; }
-  .box .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-  .box select { width: 100%; background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
-
-  .pBox {
-    width: min(440px, 100%); max-height: 92vh; overflow-y: auto; background: var(--side);
-    border: 1px solid var(--line); border-radius: 20px; animation: rise .25s ease;
-  }
-  .pBanner { height: 120px; }
-  .pInner { padding: 0 22px 22px; }
-  .pInner .av.xl { margin-top: -48px; }
-  .pInner h2 { margin: 10px 0 0; font-size: 1.5rem; word-break: break-word; }
-  .handle { color: var(--muted); margin-bottom: 8px; }
-  .pStat { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
-  .pStat .dot { position: static; border: 0; width: 10px; height: 10px; }
-  .bio { margin: 12px 0; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-  .pBtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
-  .pInner label { display: block; margin: 12px 0 2px; color: var(--muted); font-size: 13px; }
-  .pInner input, .pInner textarea, .pInner select {
-    width: 100%; font: inherit; background: var(--card); color: var(--txt);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0;
-  }
-  .pInner textarea { resize: vertical; }
-  .editAv { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
-  .editAv .av.xl { margin: 0; }
-  .col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  .tbtn {
-    display: inline-block; cursor: pointer; border-radius: 10px; padding: 7px 12px; font-size: 14px;
-    font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--p), var(--b));
-  }
-  .swatches { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
-  .sw { width: 36px; height: 36px; border-radius: 50%; padding: 0; border: 3px solid transparent; }
-  .sw.on { border-color: #fff; }
-  .err { color: #ff8aa0; font-size: .9rem; margin: 8px 0; min-height: 1.2em; }
-
-  #toast {
-    position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 120px);
-    background: #1d1a31; border: 1px solid var(--line); padding: 12px 18px; border-radius: 12px;
-    transition: transform .3s; z-index: 20; max-width: 90vw;
-  }
-  #toast.show { transform: translate(-50%, 0); }
-
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-  @media (max-width: 760px) {
-    #app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; height: auto; min-height: 100vh; }
-    #rail { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 10px; justify-content: flex-start; }
-    .grow { display: none; }
-    #side { border-right: 0; border-bottom: 1px solid var(--line); max-height: 260px; }
-    #main { min-height: 60vh; }
-    .fAct { justify-content: flex-start; }
-  }
+:root{--bg:#0a0912;--rail:#07060d;--side:#11101c;--main:#0d0c17;--line:#22203a;--txt:#ece9ff;--muted:#8c86a8;--card:#0c0b16;--p:#8b5cf6;--b:#3b82f6;--r:#f43f5e}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at 20% 0,#2a1657,transparent 45%),radial-gradient(circle at 100% 100%,#10246b,transparent 40%),var(--bg);color:var(--txt);min-height:100vh}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:14px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:linear-gradient(135deg,var(--p),var(--b));color:#fff}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.55;cursor:default}
+button.sec{background:#1d1a31;color:var(--txt)}button.danger{background:var(--r)}button.sm{padding:7px 12px;font-size:14px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;margin:4px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);outline:0}
+input:focus,textarea:focus{border-color:var(--p)}
+.brand{font-size:34px;font-weight:800;text-align:center;margin:0 0 6px;background:linear-gradient(135deg,var(--p),var(--b),var(--r));-webkit-background-clip:text;background-clip:text;color:transparent}
+#auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.authCard{width:min(380px,100%);background:#13111fcc;border:1px solid var(--line);border-radius:20px;padding:30px}
+.tabs{display:flex;gap:8px;margin:18px 0 14px}.tabs button{flex:1;background:#1d1a31;color:var(--muted)}.tabs button.on{background:linear-gradient(135deg,var(--p),var(--b));color:#fff}
+.full{width:100%;margin-top:8px}
+#app{display:grid;grid-template-columns:78px 250px 1fr;height:100vh}
+#rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0;overflow-y:auto}
+#side{background:var(--side);border-right:1px solid var(--line);padding:16px 12px;overflow-y:auto}
+#main{background:var(--main);display:flex;flex-direction:column;min-width:0;min-height:0}
+.grow{flex:1}.col{display:flex;flex-direction:column;gap:12px;align-items:center}
+.bubble{position:relative;width:50px;height:50px;border-radius:18px;padding:0;display:grid;place-items:center;font-weight:700;color:#fff;text-shadow:0 1px 3px #0006;transition:border-radius .25s}
+.bubble:hover,.bubble.on{border-radius:50%}.bubble.sec{font-size:22px}.bubble.add{color:var(--r);font-size:26px;font-weight:400}.bubble .dot{border-color:var(--rail)}
+.badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--r);font-size:11px;display:grid;place-items:center;border:2px solid var(--rail)}
+.av{position:relative;width:40px;height:40px;border-radius:14px;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;cursor:pointer}
+.av.sm{width:34px;height:34px;border-radius:11px;font-size:13px}.av.xl{width:96px;height:96px;border-radius:26px;font-size:34px;border:4px solid var(--side)}
+.dot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#6b7280;border:3px solid var(--main)}
+.av.sm .dot{width:10px;height:10px;border-width:2px}
+.dot[data-st=online]{background:#22c55e}.dot[data-st=away]{background:#eab308}.dot[data-st=busy]{background:#ef4444}
+#side header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:14px}
+#side h3{margin:0;font-size:17px;word-break:break-word}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.label{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;letter-spacing:.08em;margin:18px 0 6px}
+.label button{padding:2px 9px;font-size:16px;background:#1d1a31}
+.chan{display:block;width:100%;text-align:left;background:0;color:var(--muted);padding:9px 12px;margin:2px 0;border-radius:8px}
+.chan:hover{background:#1a1830;filter:none}.chan.on{background:linear-gradient(90deg,#8b5cf633,transparent);color:var(--txt)}
+.mem,.frow{display:flex;gap:10px;align-items:center;border-radius:10px}
+.mem{padding:6px;cursor:pointer}.mem:hover{background:#1a1830}.mem b,.fInfo b{display:block;font-size:14px;word-break:break-word}.mem small,.fInfo small{color:var(--muted);font-size:12px}
+.head{padding:16px 22px;border-bottom:1px solid var(--line);font-weight:700}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+#messages,.scroll{flex:1;overflow-y:auto;padding:16px 22px}
+.msg{display:flex;gap:12px;padding:4px 0}.msg.cont .gut{width:40px;flex:none}
+.meta{display:flex;gap:10px;align-items:baseline}.meta span{font-size:12px;color:var(--muted)}
+.txt{line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.composer{display:flex;gap:10px;padding:14px 18px;border-top:1px solid var(--line)}.composer input{margin:0}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}.empty .brand{font-size:56px}
+.row{display:flex;gap:10px}.row input{margin:0}
+.sec-h{margin:22px 0 8px;color:var(--muted);font-size:12px;letter-spacing:.08em}
+.frow{background:var(--side);border:1px solid var(--line);padding:10px 12px;margin-bottom:8px;border-radius:14px}
+.fInfo{flex:1;min-width:0}.fAct{display:flex;gap:6px;flex-wrap:wrap}.fAct button{padding:7px 12px;font-size:13px}
+.empt,.hint{color:var(--muted);font-size:14px;margin:6px 0}
+.overlay{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.box,.pBox{background:var(--side);border:1px solid var(--line);border-radius:18px;width:min(400px,100%);max-height:92vh;overflow-y:auto}
+.box{padding:22px}.box h3{margin:0 0 10px}.box .btns{justify-content:flex-end;margin-top:10px}
+.pBanner{height:120px}.pIn{padding:0 22px 22px}.pIn .av.xl{margin-top:-48px}
+.pIn h2{margin:10px 0 0;word-break:break-word}.pIn label{display:block;margin:12px 0 2px;color:var(--muted);font-size:13px}
+.stat{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:6px 0}.stat .dot{position:static;border:0;width:10px;height:10px}
+.bio{margin:12px 0;white-space:pre-wrap;word-break:break-word}
+.pBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+.editAv{display:flex;gap:14px;align-items:center;margin-top:10px}.editAv .av.xl{margin:0}
+.tbtn{display:inline-block;cursor:pointer;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--p),var(--b));margin-bottom:8px}
+.sws{display:flex;gap:10px;margin-top:6px}.sw{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid transparent}.sw.on{border-color:#fff}
+.err{color:#ff8aa0;font-size:14px;min-height:1.2em;margin:8px 0}
+#toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,120px);background:#1d1a31;border:1px solid var(--line);padding:12px 18px;border-radius:12px;transition:transform .3s;z-index:20;max-width:90vw}
+#toast.show{transform:translate(-50%,0)}
+@media(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;height:auto;min-height:100vh}#rail{flex-direction:row;overflow-x:auto;padding:10px}#rail .col{flex-direction:row}.grow{display:none}#side{border-right:0;border-bottom:1px solid var(--line);max-height:260px}#main{min-height:60vh}}
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
-<section id="auth">
-  <div class="authCard">
-    <div class="brand">Lumi</div>
-    <p class="tagline">Conversas, grupos e tela compartilhada</p>
-    <div class="tabs">
-      <button id="tabLogin" class="on">Entrar</button>
-      <button id="tabSignup">Criar conta</button>
-    </div>
-
-    <div id="loginForm">
-      <input id="loginUser" placeholder="usuário ou email" autocomplete="username">
-      <input id="loginPass" type="password" placeholder="senha" autocomplete="current-password">
-      <button id="loginBtn" class="full">Entrar</button>
-    </div>
-
-    <div id="signupForm" class="hidden">
-      <input id="newUser" placeholder="novo usuário (sem espaços)" autocomplete="username">
-      <input id="newEmail" type="email" placeholder="email" autocomplete="email">
-      <input id="newPass" type="password" placeholder="senha (mínimo 6 caracteres)" autocomplete="new-password">
-      <button id="signupBtn" class="full">Criar conta</button>
-    </div>
+<section id="auth"><div class="authCard">
+  <div class="brand">Lumi</div>
+  <div class="muted" style="text-align:center">Conversas, grupos e amigos</div>
+  <div class="tabs"><button id="tabLogin" class="on">Entrar</button><button id="tabSignup">Criar conta</button></div>
+  <div id="loginForm">
+    <input id="loginUser" placeholder="usuário ou email" autocomplete="username">
+    <input id="loginPass" type="password" placeholder="senha" autocomplete="current-password">
+    <button id="loginBtn" class="full">Entrar</button>
   </div>
-</section>
+  <div id="signupForm" class="hidden">
+    <input id="newUser" placeholder="novo usuário (sem espaços)" autocomplete="username">
+    <input id="newEmail" type="email" placeholder="email" autocomplete="email">
+    <input id="newPass" type="password" placeholder="senha (mínimo 6 caracteres)" autocomplete="new-password">
+    <button id="signupBtn" class="full">Criar conta</button>
+  </div>
+</div></section>
 
-<!-- APP -->
 <section id="app" class="hidden">
   <nav id="rail">
-    <div id="spaces" style="display:flex;flex-direction:column;align-items:center;gap:12px;"></div>
+    <div id="spaces" class="col"></div>
     <button id="newSpaceBtn" class="bubble add" title="Criar servidor ou grupo">+</button>
     <button id="friendsBtn" class="bubble sec" title="Amigos">👥<span id="friendBadge" class="badge hidden"></span></button>
+    <button id="adminBtn" class="bubble sec hidden" title="Admin">🛡<span id="adminBadge" class="badge hidden"></span></button>
     <div class="grow"></div>
     <button id="myAvatar" class="bubble" title="Meu perfil"></button>
   </nav>
@@ -261,892 +104,488 @@
     <div id="emptySide" class="muted">Escolha um servidor ou grupo na barra à esquerda.</div>
     <div id="sideContent" class="hidden">
       <header>
-        <div>
-          <h3 id="spaceName"></h3>
-          <div id="spaceKind" class="muted"></div>
-        </div>
-        <button id="inviteBtn" class="sec">Convidar</button>
+        <div><h3 id="spaceName"></h3><div id="spaceKind" class="muted"></div></div>
+        <div class="btns"><button id="inviteBtn" class="sec sm">Convidar</button><button id="leaveBtn" class="danger sm">Sair</button></div>
       </header>
-      <div class="label">
-        <span id="channelsTitle">Canais</span>
-        <button id="addChannelBtn" title="Novo canal">+</button>
-      </div>
+      <div class="label"><span id="chTitle">Canais</span><button id="addChannelBtn" title="Novo canal">+</button></div>
       <div id="channelList"></div>
-
       <div class="label"><span>Membros</span><span id="memCount"></span></div>
       <div id="memberList"></div>
     </div>
   </aside>
 
   <main id="main">
-    <div id="emptyState" class="empty">
-      <div class="brand">Lumi</div>
-      <p class="muted">Crie um servidor ou um grupo (até 10 pessoas) para começar.</p>
+    <div id="emptyState" class="empty"><div class="brand">Lumi</div><p class="muted">Crie um servidor ou um grupo (até 10 pessoas) para começar.</p></div>
+
+    <div id="chatArea" class="view hidden">
+      <div class="head" id="chatTitle"></div>
+      <div id="messages"></div>
+      <div class="composer"><input id="msgInput" placeholder="Enviar mensagem..." autocomplete="off"><button id="sendBtn">Enviar</button></div>
     </div>
 
-    <div id="chatArea" class="hidden">
-      <div class="chatHead" id="chatTitle"></div>
-      <div id="messages"></div>
-      <div class="composer">
-        <input id="msgInput" placeholder="Enviar mensagem..." autocomplete="off">
-        <button id="sendBtn">Enviar</button>
+    <div id="friendsView" class="view hidden">
+      <div class="head">Amigos</div>
+      <div class="scroll">
+        <div class="row"><input id="addFriendInput" placeholder="username do amigo" autocomplete="off"><button id="addFriendBtn">Enviar pedido</button></div>
+        <div class="sec-h">PEDIDOS RECEBIDOS</div><div id="reqIn"></div>
+        <div class="sec-h">PEDIDOS ENVIADOS</div><div id="reqOut"></div>
+        <div class="sec-h">SEUS AMIGOS (<span id="friendCount">0</span>)</div><div id="friendList"></div>
       </div>
     </div>
 
-    <div id="friendsView" class="hidden">
-      <div class="chatHead">Amigos</div>
-      <div class="fScroll">
-        <div class="fAdd">
-          <input id="addFriendInput" placeholder="username do amigo" autocomplete="off">
-          <button id="addFriendBtn">Enviar pedido</button>
-        </div>
-        <div class="fSec">
-          <h4>Pedidos recebidos</h4>
-          <div id="reqIn"></div>
-        </div>
-        <div class="fSec">
-          <h4>Pedidos enviados</h4>
-          <div id="reqOut"></div>
-        </div>
-        <div class="fSec">
-          <h4>Seus amigos (<span id="friendCount">0</span>)</h4>
-          <div id="friendList"></div>
-        </div>
+    <div id="adminView" class="view hidden">
+      <div class="head">Painel admin</div>
+      <div class="scroll">
+        <p class="hint" id="ghStatus"></p>
+        <div class="btns"><button id="ghCfgBtn" class="sec">Configurar GitHub</button><button id="autoBtn" class="sec"></button></div>
+        <div class="sec-h">FOTOS AGUARDANDO PUBLICAÇÃO (<span id="pendCount">0</span>)</div>
+        <div id="pendList"></div>
+        <button id="pubAllBtn" class="hidden">Publicar todas</button>
       </div>
     </div>
   </main>
 </section>
 
-<!-- MODAL GENÉRICO -->
-<div id="modal" class="overlay hidden">
-  <div class="box">
-    <h3 id="mTitle"></h3>
-    <div id="mFields"></div>
-    <div class="btns">
-      <button id="mCancel" class="sec">Cancelar</button>
-      <button id="mOk">OK</button>
-    </div>
-  </div>
-</div>
+<div id="modal" class="overlay hidden"><div class="box">
+  <h3 id="mTitle"></h3><div id="mFields"></div>
+  <div class="btns"><button id="mCancel" class="sec">Cancelar</button><button id="mOk">OK</button></div>
+</div></div>
 
-<!-- MODAL DE PERFIL -->
-<div id="pModal" class="overlay hidden">
-  <div class="pBox">
-    <div id="pBanner" class="pBanner"></div>
-    <div id="pBody"></div>
-  </div>
-</div>
-
+<div id="pModal" class="overlay hidden"><div class="pBox"><div id="pBanner" class="pBanner"></div><div id="pBody"></div></div></div>
 <div id="toast"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {
-  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, arrayUnion,
-  collection, query, where, orderBy, limit, onSnapshot, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,arrayUnion,arrayRemove,collection,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-// ============ CONFIG DO SEU PROJETO ============
-const firebaseConfig = {
-  apiKey: "AIzaSyACbhplc-sZnUvrmk33TpZE3gVEfFsjZbE",
-  authDomain: "transmissaoonlinesabe.firebaseapp.com",
-  projectId: "transmissaoonlinesabe",
-  storageBucket: "transmissaoonlinesabe.firebasestorage.app",
-  messagingSenderId: "754587768908",
-  appId: "1:754587768908:web:fe77749d724879d611fce9"
-};
-// ===============================================
+const app=initializeApp({
+  apiKey:"AIzaSyACbhplc-sZnUvrmk33TpZE3gVEfFsjZbE",
+  authDomain:"transmissaoonlinesabe.firebaseapp.com",
+  projectId:"transmissaoonlinesabe",
+  storageBucket:"transmissaoonlinesabe.firebasestorage.app",
+  messagingSenderId:"754587768908",
+  appId:"1:754587768908:web:fe77749d724879d611fce9"
+});
+const auth=getAuth(app),db=getFirestore(app);
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const MAX=10,STATUS=[["online","Online"],["away","Ausente"],["busy","Ocupado"],["invisible","Invisível"]];
+const SL=Object.fromEntries([...STATUS,["offline","Offline"]]);
+const BAN=["linear-gradient(135deg,#8b5cf6,#3b82f6)","linear-gradient(135deg,#f43f5e,#8b5cf6)","linear-gradient(135deg,#3b82f6,#06b6d4)","linear-gradient(135deg,#f43f5e,#f59e0b)","linear-gradient(135deg,#10b981,#3b82f6)"];
+const URL_OK=/^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9._\-\/?=]*$/,DATA_OK=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 
-const MAX_GROUP = 10;
-const ONLINE_MS = 3 * 60 * 1000;
-const STATUS_OPTS = [["online", "Online"], ["away", "Ausente"], ["busy", "Ocupado"], ["invisible", "Invisível"]];
-const STATUS_LABEL = Object.fromEntries([...STATUS_OPTS, ["offline", "Offline"]]);
-const BANNERS = [
-  "linear-gradient(135deg,#8b5cf6,#3b82f6)",
-  "linear-gradient(135deg,#f43f5e,#8b5cf6)",
-  "linear-gradient(135deg,#3b82f6,#06b6d4)",
-  "linear-gradient(135deg,#f43f5e,#f59e0b)",
-  "linear-gradient(135deg,#10b981,#3b82f6)"
-];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const grad=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return`linear-gradient(135deg,hsl(${h} 85% 62%),hsl(${(h+70)%360} 85% 58%))`};
+const ini=s=>String(s||"?").slice(0,2).toUpperCase();
+const hora=t=>t?.toDate?t.toDate().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"…";
+const kindLabel=s=>s.kind==="server"?"Servidor · sem limite":`Grupo · ${s.members.length}/${MAX}`;
+const banner=p=>BAN[Number.isInteger(p?.banner)?p.banner:0]??BAN[0];
+const fidOf=u=>[me.uid,u].sort().join("_");
 
-// ---------- utilidades ----------
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const grad = s => {
-  let h = 0;
-  for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return `linear-gradient(135deg, hsl(${h} 85% 62%), hsl(${(h + 70) % 360} 85% 58%))`;
-};
-const initials = s => String(s || "?").slice(0, 2).toUpperCase();
-const hora = t => t?.toDate ? t.toDate().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "…";
-const kindLabel = sp => sp.kind === "server" ? "Servidor · sem limite" : `Grupo · ${sp.members.length}/${MAX_GROUP}`;
-const bannerBg = p => BANNERS[Number.isInteger(p?.banner) ? p.banner : 0] ?? BANNERS[0];
-const fidOf = uid => [me.uid, uid].sort().join("_");
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),3200)}
+const run=async f=>{try{await f()}catch(e){toast(erro(e))}};
+function erro(e){switch(e.code){case"auth/invalid-credential":case"auth/wrong-password":case"auth/user-not-found":return"Usuário ou senha incorretos";case"auth/email-already-in-use":return"Esse email já está cadastrado";case"auth/weak-password":return"Senha fraca (mínimo 6 caracteres)";case"auth/invalid-email":return"Email inválido";default:return e.message}}
 
-// A foto fica no próprio perfil (Firestore) como data URL. Só aceita imagem gerada pelo app.
-const photo = uid => {
-  const a = profiles.get(uid)?.avatar || "";
-  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a) ? a : "";
-};
+function ask({title,ok="OK",fields}){return new Promise(res=>{
+  $("mTitle").textContent=title;$("mOk").textContent=ok;
+  $("mFields").innerHTML=fields.map(f=>f.options?`<select id="mf_${f.id}">${f.options.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`:`<input id="mf_${f.id}" type="${f.type||"text"}" value="${esc(f.value||"")}" placeholder="${esc(f.placeholder)}" autocomplete="off">`).join("");
+  $("modal").classList.remove("hidden");$("mf_"+fields[0].id).focus();
+  const close=v=>{$("modal").classList.add("hidden");res(v)};
+  $("mCancel").onclick=()=>close(null);
+  $("mOk").onclick=()=>close(Object.fromEntries(fields.map(f=>[f.id,$("mf_"+f.id).value.trim()])));
+})}
 
-function toast(msg) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("show"), 3000);
-}
+async function uidsOf(text){const out=[];for(const u of text.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean)){const s=await getDoc(doc(db,"usernames",u));if(!s.exists())throw new Error(`"${u}" não existe`);if(!out.includes(s.data().uid))out.push(s.data().uid)}return out}
 
-function ask({ title, ok = "OK", fields }) {
-  return new Promise(resolve => {
-    $("mTitle").textContent = title;
-    $("mOk").textContent = ok;
-    $("mFields").innerHTML = fields.map(f => {
-      if (f.options) {
-        return `<select id="mf_${f.id}">${f.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
-      }
-      return `<input id="mf_${f.id}" placeholder="${esc(f.placeholder)}" autocomplete="off">`;
-    }).join("");
-    $("modal").classList.remove("hidden");
-    fields[0] && $("mf_" + fields[0].id).focus();
-
-    const close = value => {
-      $("modal").classList.add("hidden");
-      $("mOk").onclick = null;
-      $("mCancel").onclick = null;
-      resolve(value);
-    };
-    $("mCancel").onclick = () => close(null);
-    $("mOk").onclick = () => close(Object.fromEntries(
-      fields.map(f => [f.id, $("mf_" + f.id).value.trim()])
-    ));
-  });
-}
-
-function traduzErro(e) {
-  switch (e.code) {
-    case "auth/invalid-credential":
-    case "auth/wrong-password":
-    case "auth/user-not-found": return "Usuário ou senha incorretos";
-    case "auth/email-already-in-use": return "Esse email já está cadastrado";
-    case "auth/weak-password": return "Senha fraca (mínimo 6 caracteres)";
-    case "auth/invalid-email": return "Email inválido";
-    default: return e.message;
-  }
-}
-
-async function run(fn) {
-  try { await fn(); } catch (e) { toast(traduzErro(e)); }
-}
-
-async function resolveUids(text) {
-  const out = [];
-  for (const un of text.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)) {
-    const s = await getDoc(doc(db, "usernames", un));
-    if (!s.exists()) throw new Error(`"${un}" não existe`);
-    if (!out.includes(s.data().uid)) out.push(s.data().uid);
-  }
-  return out;
-}
-
-// Redimensiona para um quadrado (corte central) e devolve JPEG em base64
-function resizeImage(file, size = 256) {
-  return new Promise((ok, no) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const s = Math.min(img.width, img.height);
-      const c = document.createElement("canvas");
-      c.width = c.height = size;
-      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-      URL.revokeObjectURL(url);
-      ok(c.toDataURL("image/jpeg", 0.82));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("Não foi possível ler essa imagem.")); };
-    img.src = url;
-  });
-}
+function resizeImage(file,size=256){return new Promise((ok,no)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const s=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=size;c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,size,size);URL.revokeObjectURL(url);ok(c.toDataURL("image/jpeg",.82))};
+  img.onerror=()=>{URL.revokeObjectURL(url);no(new Error("Não foi possível ler essa imagem."))};
+  img.src=url})}
 
 // ---------- estado ----------
-let me = null;
-let unsubs = [];
-let chatUnsub = null;
-let channelsUnsub = null;
-let servers = [];
-let groups = [];
-let current = null;          // { kind, id, name, members, channelId, channelName, msgRef }
-let lastMsgs = null;         // docs do chat aberto (re-renderiza quando um perfil muda)
-const profiles = new Map();  // uid -> dados do perfil
-const watchers = new Map();  // uid -> unsubscribe
-let friendships = [];        // { id, users, requester, status }
-let profOpen = null;         // uid do perfil aberto no modal
-let editMode = false;
-let draft = null;
-let signingUp = false;
+let me=null,unsubs=[],chatUn=null,chanUn=null,servers=[],groups=[],current=null,lastMsgs=null,friendships=[];
+const profiles=new Map(),pubs=new Map(),watchers=new Map();
+let profOpen=null,editMode=false,draft=null,signingUp=false,isAdmin=false,pending=[],cleaning=false,autoBusy=false;
+const autoTried=new Set();
 
-// ---------- login / cadastro ----------
-function switchTab(which) {
-  const login = which === "login";
-  $("loginForm").classList.toggle("hidden", !login);
-  $("signupForm").classList.toggle("hidden", login);
-  $("tabLogin").classList.toggle("on", login);
-  $("tabSignup").classList.toggle("on", !login);
+// ---------- login ----------
+function tab(login){$("loginForm").classList.toggle("hidden",!login);$("signupForm").classList.toggle("hidden",login);$("tabLogin").classList.toggle("on",login);$("tabSignup").classList.toggle("on",!login)}
+$("tabLogin").onclick=()=>tab(true);$("tabSignup").onclick=()=>tab(false);
+
+const newProfile=u=>({username:u,displayName:u,bio:"",status:"online",banner:0,avatar:"",avatarVer:0,avatarPending:false,createdAt:serverTimestamp(),lastSeen:serverTimestamp()});
+
+async function signup(user,email,pass){
+  const u=user.trim().toLowerCase();
+  if(!/^[a-z0-9_.]{3,20}$/.test(u))throw new Error("Usuário: 3 a 20 caracteres (letras, números, _ ou .)");
+  const ref=doc(db,"usernames",u);
+  if((await getDoc(ref)).exists())throw new Error("Esse usuário já existe");
+  signingUp=true;
+  try{
+    const c=await createUserWithEmailAndPassword(auth,email.trim(),pass);
+    await setDoc(ref,{uid:c.user.uid,email:email.trim()});
+    await setDoc(doc(db,"users",c.user.uid),newProfile(u));
+  }finally{signingUp=false}
 }
-$("tabLogin").onclick = () => switchTab("login");
-$("tabSignup").onclick = () => switchTab("signup");
-
-function newProfile(username) {
-  return {
-    username, displayName: username, bio: "", status: "online", banner: 0, avatar: "",
-    createdAt: serverTimestamp(), lastSeen: serverTimestamp()
-  };
+async function login(id,pass){
+  let email=id.trim();
+  if(!email.includes("@")){const s=await getDoc(doc(db,"usernames",email.toLowerCase()));if(!s.exists())throw new Error("Usuário não encontrado");email=s.data().email}
+  await signInWithEmailAndPassword(auth,email,pass);
 }
+$("signupBtn").onclick=()=>run(()=>signup($("newUser").value,$("newEmail").value,$("newPass").value));
+$("loginBtn").onclick=()=>run(()=>login($("loginUser").value,$("loginPass").value));
 
-async function signup(username, email, pass) {
-  const u = username.trim().toLowerCase();
-  if (!/^[a-z0-9_.]{3,20}$/.test(u)) throw new Error("Usuário: 3 a 20 caracteres (letras, números, _ ou .)");
-  const ref = doc(db, "usernames", u);
-  if ((await getDoc(ref)).exists()) throw new Error("Esse usuário já existe");
-  signingUp = true;
-  try {
-    const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
-    await setDoc(ref, { uid: cred.user.uid, email: email.trim() });
-    await setDoc(doc(db, "users", cred.user.uid), newProfile(u));
-  } finally {
-    signingUp = false;
-  }
-}
-
-async function login(id, pass) {
-  let email = id.trim();
-  if (!email.includes("@")) {
-    const snap = await getDoc(doc(db, "usernames", email.toLowerCase()));
-    if (!snap.exists()) throw new Error("Usuário não encontrado");
-    email = snap.data().email;
-  }
-  await signInWithEmailAndPassword(auth, email, pass);
-}
-
-$("signupBtn").onclick = () => run(() => signup($("newUser").value, $("newEmail").value, $("newPass").value));
-$("loginBtn").onclick = () => run(() => login($("loginUser").value, $("loginPass").value));
-
-// ---------- sessão ----------
-onAuthStateChanged(auth, async user => {
-  teardown();
-  me = user;
-  $("auth").classList.toggle("hidden", !!user);
-  $("app").classList.toggle("hidden", !user);
-  if (!user) return;
-
-  if (!signingUp) await ensureProfile(user).catch(() => {});
-  ensureWatch(user.uid);
-  listenSpaces();
-  listenFriends();
-  heartbeat();
-  renderAll();
-  showEmpty();
+onAuthStateChanged(auth,async u=>{
+  teardown();me=u;
+  $("auth").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);
+  if(!u)return;
+  if(!signingUp)await ensureProfile(u).catch(()=>{});
+  watch(u.uid);
+  try{isAdmin=(await getDoc(doc(db,"admins",u.uid))).exists()}catch{}
+  $("adminBtn").classList.toggle("hidden",!isAdmin);
+  if(isAdmin)listenPending();
+  listenSpaces();listenFriends();beat();renderAll();showMain("empty");
 });
 
-function teardown() {
-  unsubs.forEach(u => u()); unsubs = [];
-  chatUnsub?.(); channelsUnsub?.();
-  chatUnsub = channelsUnsub = null;
-  watchers.forEach(u => u()); watchers.clear();
-  profiles.clear();
-  friendships = [];
-  current = null; servers = []; groups = []; lastMsgs = null;
-  profOpen = null; editMode = false;
-  $("pModal").classList.add("hidden");
+function teardown(){
+  unsubs.forEach(f=>f());unsubs=[];chatUn?.();chanUn?.();chatUn=chanUn=null;
+  watchers.forEach(f=>f());watchers.clear();profiles.clear();pubs.clear();
+  friendships=[];servers=[];groups=[];current=null;lastMsgs=null;pending=[];isAdmin=false;
+  profOpen=null;editMode=false;$("pModal").classList.add("hidden");$("adminBtn").classList.add("hidden");
 }
-
-async function ensureProfile(user) {
-  const ref = doc(db, "users", user.uid);
-  if (!(await getDoc(ref)).exists()) {
-    await setDoc(ref, newProfile((user.email || "usuario").split("@")[0]));
-  }
-}
+async function ensureProfile(u){const r=doc(db,"users",u.uid);if(!(await getDoc(r)).exists())await setDoc(r,newProfile((u.email||"usuario").split("@")[0]))}
 
 // ---------- presença ----------
-function heartbeat() {
-  if (!me) return;
-  updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp() }).catch(() => {});
-}
-setInterval(() => { heartbeat(); paintDots(); }, 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) heartbeat(); });
-
-function presence(p) {
-  if (!p || !p.lastSeen || p.status === "invisible") return "offline";
-  if (Date.now() - p.lastSeen.toMillis() > ONLINE_MS) return "offline";
-  return p.status || "online";
+function beat(){if(me)updateDoc(doc(db,"users",me.uid),{lastSeen:serverTimestamp()}).catch(()=>{})}
+setInterval(()=>{beat();paint();cleanupAvatar()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)beat()});
+const pres=p=>!p||!p.lastSeen||p.status==="invisible"||Date.now()-p.lastSeen.toMillis()>18e4?"offline":p.status||"online";
+function paint(){
+  document.querySelectorAll("[data-dot]").forEach(e=>e.dataset.st=pres(profiles.get(e.dataset.dot)));
+  document.querySelectorAll("[data-stxt]").forEach(e=>e.textContent=SL[pres(profiles.get(e.dataset.stxt))]);
 }
 
-function paintDots() {
-  document.querySelectorAll("[data-dot]").forEach(el => {
-    el.dataset.st = presence(profiles.get(el.dataset.dot));
+// ---------- perfis (Firestore) e fotos publicadas (GitHub) ----------
+function watch(uid){
+  if(!uid||watchers.has(uid))return;
+  const a=onSnapshot(doc(db,"users",uid),s=>{profiles.set(uid,s.exists()?s.data({serverTimestamps:"estimate"}):null);renderAll()},()=>{});
+  const b=onSnapshot(doc(db,"avatarPub",uid),s=>{pubs.set(uid,s.exists()?s.data():null);renderAll();if(me&&uid===me.uid)cleanupAvatar()},()=>{});
+  watchers.set(uid,()=>{a();b()});
+}
+const nameOf=(uid,f="usuário")=>{const p=profiles.get(uid);return p?.displayName||p?.username||f};
+function pics(uid){
+  const p=profiles.get(uid),pub=pubs.get(uid),o=[];
+  if(pub&&p&&pub.ver===p.avatarVer&&URL_OK.test(pub.url||""))o.push(pub.url);
+  if(DATA_OK.test(p?.avatar||""))o.push(p.avatar);
+  return o;
+}
+const bgOf=(uid,n)=>{const a=pics(uid);return a.length?a.map(u=>`url('${u}') center/cover`).join(","):grad(n)};
+function avHTML(uid,name,cls="av"){return`<div class="${cls}" data-uid="${esc(uid)}" style="background:${bgOf(uid,name)}" title="Ver perfil">${pics(uid).length?"":esc(ini(name))}<i class="dot" data-dot="${esc(uid)}"></i></div>`}
+
+function renderAll(){
+  if(!me)return;
+  const b=$("myAvatar"),n=nameOf(me.uid,me.email||"?");
+  b.style.background=bgOf(me.uid,n);
+  b.innerHTML=(pics(me.uid).length?"":esc(ini(n)))+`<i class="dot" data-dot="${esc(me.uid)}"></i>`;
+  if(lastMsgs)renderMessages(lastMsgs);
+  renderMembers();renderFriends();
+  if(profOpen&&!editMode)fillView(profOpen);
+  paint();
+}
+
+function showMain(w){["empty:emptyState","chat:chatArea","friends:friendsView","admin:adminView"].forEach(x=>{const[k,id]=x.split(":");$(id).classList.toggle("hidden",k!==w)})}
+function side(){$("emptySide").classList.toggle("hidden",!!current);$("sideContent").classList.toggle("hidden",!current)}
+
+// ---------- servidores e grupos ----------
+function listenSpaces(){
+  unsubs.push(onSnapshot(query(collection(db,"servers"),where("members","array-contains",me.uid)),s=>{servers=s.docs.map(d=>({kind:"server",id:d.id,...d.data()}));renderSpaces()}));
+  unsubs.push(onSnapshot(query(collection(db,"groups"),where("members","array-contains",me.uid)),s=>{groups=s.docs.map(d=>({kind:"group",id:d.id,...d.data()}));renderSpaces()}));
+}
+function renderSpaces(){
+  if(current){
+    const f=[...servers,...groups].find(s=>s.id===current.id);
+    if(!f){current=null;chatUn?.();chanUn?.();lastMsgs=null;showMain("empty")}
+    else{current={...f,channelId:current.channelId,msgRef:current.msgRef};$("spaceKind").textContent=kindLabel(f)}
+  }
+  const box=$("spaces");box.innerHTML="";
+  [...servers,...groups].forEach(sp=>{
+    const b=document.createElement("button");
+    b.className="bubble"+(current?.id===sp.id?" on":"");b.title=sp.name;b.style.background=grad(sp.name);b.textContent=ini(sp.name);
+    b.onclick=()=>openSpace(sp);box.appendChild(b);
   });
-  document.querySelectorAll("[data-stxt]").forEach(el => {
-    el.textContent = STATUS_LABEL[presence(profiles.get(el.dataset.stxt))];
-  });
+  side();renderMembers();
 }
-
-// ---------- perfis em tempo real ----------
-function ensureWatch(uid) {
-  if (!uid || watchers.has(uid)) return;
-  watchers.set(uid, onSnapshot(doc(db, "users", uid), s => {
-    profiles.set(uid, s.exists() ? s.data({ serverTimestamps: "estimate" }) : null);
-    renderAll();
-  }, () => {}));
-}
-
-function nameOf(uid, fallback = "usuário") {
-  const p = profiles.get(uid);
-  return p?.displayName || p?.username || fallback;
-}
-
-function avatarHTML(uid, name, cls = "av") {
-  const pic = photo(uid);
-  const bg = pic ? `url('${pic}') center/cover` : grad(name);
-  return `<div class="${cls}" data-uid="${esc(uid)}" style="background:${bg}" title="Ver perfil">` +
-    `${pic ? "" : esc(initials(name))}<i class="dot" data-dot="${esc(uid)}"></i></div>`;
-}
-
-function renderAll() {
-  if (!me) return;
-  renderMe();
-  if (lastMsgs) renderMessages(lastMsgs);
-  renderMembers();
-  renderFriends();
-  if (profOpen && !editMode) fillView(profOpen);
-  paintDots();
-}
-
-function renderMe() {
-  const b = $("myAvatar");
-  const name = nameOf(me.uid, me.email || "?");
-  const pic = photo(me.uid);
-  b.style.background = pic ? `url('${pic}') center/cover` : grad(name);
-  b.innerHTML = (pic ? "" : esc(initials(name))) + `<i class="dot" data-dot="${esc(me.uid)}"></i>`;
-}
-
-// ---------- troca de área principal ----------
-function showMain(which) {
-  $("emptyState").classList.toggle("hidden", which !== "empty");
-  $("chatArea").classList.toggle("hidden", which !== "chat");
-  $("friendsView").classList.toggle("hidden", which !== "friends");
-}
-
-function showEmpty() {
-  showMain("empty");
-  $("emptySide").classList.remove("hidden");
-  $("sideContent").classList.add("hidden");
-}
-
-// ---------- espaços (servidores e grupos) ----------
-function listenSpaces() {
-  const uid = me.uid;
-  unsubs.push(onSnapshot(
-    query(collection(db, "servers"), where("members", "array-contains", uid)),
-    s => { servers = s.docs.map(d => ({ kind: "server", id: d.id, ...d.data() })); renderSpaces(); }
-  ));
-  unsubs.push(onSnapshot(
-    query(collection(db, "groups"), where("members", "array-contains", uid)),
-    s => { groups = s.docs.map(d => ({ kind: "group", id: d.id, ...d.data() })); renderSpaces(); }
-  ));
-}
-
-function bubble(sp) {
-  const b = document.createElement("button");
-  b.className = "bubble" + (current?.id === sp.id ? " on" : "");
-  b.title = sp.name + (sp.kind === "group" ? " (grupo)" : "");
-  b.style.background = grad(sp.name);
-  b.textContent = initials(sp.name);
-  b.onclick = () => openSpace(sp);
-  return b;
-}
-
-function renderSpaces() {
-  if (current) {
-    const fresh = [...servers, ...groups].find(s => s.id === current.id);
-    if (!fresh) {
-      current = null;
-      showEmpty();
-    } else {
-      current = { ...fresh, channelId: current.channelId, channelName: current.channelName, msgRef: current.msgRef };
-      $("spaceKind").textContent = kindLabel(fresh);
-    }
-  }
-  const box = $("spaces");
-  box.innerHTML = "";
-  servers.forEach(sp => box.appendChild(bubble(sp)));
-  if (servers.length && groups.length) {
-    const sep = document.createElement("div");
-    sep.className = "sep";
-    box.appendChild(sep);
-  }
-  groups.forEach(sp => box.appendChild(bubble(sp)));
-  renderMembers();
-}
-
-function openSpace(sp) {
-  current = { ...sp, channelId: null, channelName: null, msgRef: null };
-  channelsUnsub?.();
-  chatUnsub?.();
-  lastMsgs = null;
-  showMain("empty");
-  $("friendsBtn").classList.remove("on");
-
-  $("emptySide").classList.add("hidden");
-  $("sideContent").classList.remove("hidden");
-  $("spaceName").textContent = sp.name;
-  $("spaceKind").textContent = kindLabel(sp);
-  $("channelsTitle").textContent = sp.kind === "server" ? "Canais" : "Conversa";
-  $("addChannelBtn").classList.toggle("hidden", sp.kind !== "server");
-  $("channelList").innerHTML = "";
-
-  if (sp.kind === "server") {
-    channelsUnsub = onSnapshot(
-      query(collection(db, "servers", sp.id, "channels"), orderBy("createdAt")),
-      s => renderChannels(s.docs)
-    );
-  } else {
-    setChat(["groups", sp.id, "messages"], sp.name);
-  }
+function openSpace(sp){
+  current={...sp,channelId:null,msgRef:null};chanUn?.();chatUn?.();lastMsgs=null;
+  showMain("empty");$("friendsBtn").classList.remove("on");side();
+  $("spaceName").textContent=sp.name;$("spaceKind").textContent=kindLabel(sp);
+  $("chTitle").textContent=sp.kind==="server"?"Canais":"Conversa";
+  $("addChannelBtn").classList.toggle("hidden",sp.kind!=="server");$("channelList").innerHTML="";
+  if(sp.kind==="server")chanUn=onSnapshot(query(collection(db,"servers",sp.id,"channels"),orderBy("createdAt")),s=>renderChannels(s.docs));
+  else setChat(["groups",sp.id,"messages"],sp.name);
   renderSpaces();
-  renderMembers();
 }
-
-function renderChannels(docs) {
-  const list = $("channelList");
-  list.innerHTML = "";
-  docs.forEach(d => {
-    const b = document.createElement("button");
-    b.className = "chan" + (current.channelId === d.id ? " on" : "");
-    b.textContent = "# " + d.data().name;
-    b.onclick = () => pickChannel(d.id, d.data().name);
-    list.appendChild(b);
-  });
-  if (!current.channelId && docs.length) pickChannel(docs[0].id, docs[0].data().name);
+function renderChannels(docs){
+  const l=$("channelList");l.innerHTML="";
+  docs.forEach(d=>{const b=document.createElement("button");b.className="chan"+(current.channelId===d.id?" on":"");b.textContent="# "+d.data().name;b.onclick=()=>pick(d.id,d.data().name);l.appendChild(b)});
+  if(!current.channelId&&docs.length)pick(docs[0].id,docs[0].data().name);
 }
-
-function pickChannel(id, name) {
-  current.channelId = id;
-  current.channelName = name;
-  setChat(["servers", current.id, "channels", id, "messages"], "# " + name);
-  document.querySelectorAll(".chan").forEach(el => el.classList.toggle("on", el.textContent === "# " + name));
+function pick(id,name){
+  current.channelId=id;setChat(["servers",current.id,"channels",id,"messages"],"# "+name);
+  document.querySelectorAll(".chan").forEach(e=>e.classList.toggle("on",e.textContent==="# "+name));
 }
-
-function setChat(path, title) {
-  chatUnsub?.();
-  const ref = collection(db, ...path);
-  current.msgRef = ref;
-  $("chatTitle").textContent = title;
-  showMain("chat");
-  chatUnsub = onSnapshot(query(ref, orderBy("createdAt"), limit(200)), s => {
-    lastMsgs = s.docs;
-    renderMessages(s.docs);
-  });
+function setChat(path,title){
+  chatUn?.();const ref=collection(db,...path);current.msgRef=ref;
+  $("chatTitle").textContent=title;showMain("chat");
+  chatUn=onSnapshot(query(ref,orderBy("createdAt"),limit(200)),s=>{lastMsgs=s.docs;renderMessages(s.docs)});
 }
-
-function renderMembers() {
-  const list = $("memberList");
-  if (!current || !list || !me) return;
-  $("memCount").textContent = current.members.length;
-  list.innerHTML = "";
-  current.members.forEach(uid => {
-    ensureWatch(uid);
-    const row = document.createElement("div");
-    row.className = "mem";
-    row.innerHTML = avatarHTML(uid, nameOf(uid), "av sm") +
-      `<div><b>${esc(nameOf(uid))}</b><small data-stxt="${esc(uid)}"></small></div>`;
-    row.onclick = () => openProfile(uid);
-    list.appendChild(row);
-  });
-  paintDots();
+function renderMembers(){
+  if(!current||!me)return;
+  $("memCount").textContent=current.members.length;const l=$("memberList");l.innerHTML="";
+  current.members.forEach(u=>{watch(u);const r=document.createElement("div");r.className="mem";
+    r.innerHTML=avHTML(u,nameOf(u),"av sm")+`<div><b>${esc(nameOf(u))}</b><small data-stxt="${esc(u)}"></small></div>`;
+    r.onclick=()=>openProfile(u);l.appendChild(r)});
+  paint();
 }
 
 // ---------- mensagens ----------
-function renderMessages(docs) {
-  const box = $("messages");
-  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  box.innerHTML = "";
-  let prev = null;
-  docs.forEach(d => {
-    const m = d.data();
-    ensureWatch(m.uid);
-    const same = prev && prev.uid === m.uid;
-    const name = nameOf(m.uid, m.username);
-    const row = document.createElement("div");
-    row.className = "msg" + (same ? " cont" : "");
-    row.innerHTML = same
-      ? `<div class="gutter"></div><div class="body"><div class="txt">${esc(m.text)}</div></div>`
-      : `${avatarHTML(m.uid, name)}
-         <div class="body">
-           <div class="meta"><b>${esc(name)}</b><span>${hora(m.createdAt)}</span></div>
-           <div class="txt">${esc(m.text)}</div>
-         </div>`;
-    box.appendChild(row);
-    prev = m;
+function renderMessages(docs){
+  const box=$("messages"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  box.innerHTML="";let prev=null;
+  docs.forEach(d=>{
+    const m=d.data();watch(m.uid);const same=prev&&prev.uid===m.uid,n=nameOf(m.uid,m.username),r=document.createElement("div");
+    r.className="msg"+(same?" cont":"");
+    r.innerHTML=same?`<div class="gut"></div><div class="txt">${esc(m.text)}</div>`
+      :`${avHTML(m.uid,n)}<div><div class="meta"><b>${esc(n)}</b><span>${hora(m.createdAt)}</span></div><div class="txt">${esc(m.text)}</div></div>`;
+    box.appendChild(r);prev=m;
   });
-  if (atBottom) box.scrollTop = box.scrollHeight;
-  paintDots();
+  if(bottom)box.scrollTop=box.scrollHeight;paint();
 }
-
-async function send() {
-  const text = $("msgInput").value.trim();
-  if (!text || !current?.msgRef) return;
-  $("msgInput").value = "";
-  try {
-    await addDoc(current.msgRef, {
-      text: text.slice(0, 2000),
-      uid: me.uid,
-      username: profiles.get(me.uid)?.username ?? "usuário",
-      createdAt: serverTimestamp()
-    });
-  } catch (e) { toast("Não foi possível enviar: " + e.message); }
+async function send(){
+  const t=$("msgInput").value.trim();if(!t||!current?.msgRef)return;$("msgInput").value="";
+  try{await addDoc(current.msgRef,{text:t.slice(0,2000),uid:me.uid,username:profiles.get(me.uid)?.username??"usuário",createdAt:serverTimestamp()})}catch(e){toast("Não foi possível enviar: "+e.message)}
 }
-$("sendBtn").onclick = send;
-$("msgInput").onkeydown = e => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+$("sendBtn").onclick=send;
+$("msgInput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}};
+
+// ---------- criar, canais, convidar, sair ----------
+$("newSpaceBtn").onclick=async()=>{
+  const v=await ask({title:"Criar espaço",ok:"Criar",fields:[{id:"kind",options:["Servidor","Grupo (até 10 pessoas)"]},{id:"name",placeholder:"nome (ex: Time da Noite)"},{id:"people",placeholder:"usuários separados por vírgula (opcional)"}]});
+  if(!v||!v.name)return;
+  const kind=v.kind.startsWith("Grupo")?"group":"server";
+  try{
+    const inv=await uidsOf(v.people||""),members=[me.uid,...inv.filter(u=>u!==me.uid)];
+    if(kind==="group"&&members.length>MAX)throw new Error("Grupos aceitam no máximo 10 pessoas");
+    const r=await addDoc(collection(db,kind==="server"?"servers":"groups"),{name:v.name,members,ownerUid:me.uid,createdAt:serverTimestamp()});
+    if(kind==="server")await addDoc(collection(db,"servers",r.id,"channels"),{name:"geral",createdAt:serverTimestamp()});
+    toast(kind==="server"?"Servidor criado!":"Grupo criado!");
+  }catch(e){toast(e.message)}
 };
-
-// ---------- criar espaço ----------
-$("newSpaceBtn").onclick = async () => {
-  const v = await ask({
-    title: "Criar espaço", ok: "Criar",
-    fields: [
-      { id: "kind", options: ["Servidor", "Grupo (até 10 pessoas)"] },
-      { id: "name", placeholder: "nome (ex: Time da Noite)" },
-      { id: "people", placeholder: "usuários separados por vírgula (opcional)" }
-    ]
-  });
-  if (!v || !v.name) return;
-  const kind = v.kind.startsWith("Grupo") ? "group" : "server";
-
-  try {
-    const invited = await resolveUids(v.people || "");
-    const members = [me.uid, ...invited.filter(u => u !== me.uid)];
-    if (kind === "group" && members.length > MAX_GROUP) throw new Error("Grupos aceitam no máximo 10 pessoas");
-
-    const ref = await addDoc(collection(db, kind === "server" ? "servers" : "groups"), {
-      name: v.name, members, ownerUid: me.uid, createdAt: serverTimestamp()
-    });
-    if (kind === "server") {
-      await addDoc(collection(db, "servers", ref.id, "channels"), { name: "geral", createdAt: serverTimestamp() });
-    }
-    toast(kind === "server" ? "Servidor criado!" : "Grupo criado!");
-  } catch (e) { toast(e.message); }
+$("addChannelBtn").onclick=async()=>{
+  const v=await ask({title:"Novo canal",ok:"Criar",fields:[{id:"name",placeholder:"nome do canal"}]});
+  if(!v?.name||!current)return;
+  await addDoc(collection(db,"servers",current.id,"channels"),{name:v.name.toLowerCase().replace(/\s+/g,"-"),createdAt:serverTimestamp()}).catch(e=>toast(e.message));
 };
-
-// ---------- canais ----------
-$("addChannelBtn").onclick = async () => {
-  const v = await ask({ title: "Novo canal", ok: "Criar", fields: [{ id: "name", placeholder: "nome do canal" }] });
-  if (!v?.name || !current) return;
-  const name = v.name.toLowerCase().replace(/\s+/g, "-");
-  await addDoc(collection(db, "servers", current.id, "channels"), { name, createdAt: serverTimestamp() })
-    .catch(e => toast(e.message));
-};
-
-// ---------- convidar para servidor/grupo ----------
-$("inviteBtn").onclick = async () => {
-  if (!current) return;
-  const v = await ask({ title: "Convidar pessoas", ok: "Adicionar", fields: [{ id: "people", placeholder: "usernames separados por vírgula" }] });
-  if (!v?.people) return;
-
-  const col = current.kind === "server" ? "servers" : "groups";
-  try {
-    const uids = (await resolveUids(v.people)).filter(u => !current.members.includes(u));
-    if (!uids.length) return toast("Essas pessoas já estão no espaço");
-    if (current.kind === "group" && current.members.length + uids.length > MAX_GROUP) {
-      throw new Error(`Limite de ${MAX_GROUP} pessoas no grupo`);
-    }
-    await updateDoc(doc(db, col, current.id), { members: arrayUnion(...uids) });
+$("inviteBtn").onclick=async()=>{
+  if(!current)return;
+  const v=await ask({title:"Convidar pessoas",ok:"Adicionar",fields:[{id:"p",placeholder:"usernames separados por vírgula"}]});
+  if(!v?.p)return;
+  try{
+    const u=(await uidsOf(v.p)).filter(x=>!current.members.includes(x));
+    if(!u.length)return toast("Essas pessoas já estão no espaço");
+    if(current.kind==="group"&&current.members.length+u.length>MAX)throw new Error(`Limite de ${MAX} pessoas no grupo`);
+    await updateDoc(doc(db,current.kind==="server"?"servers":"groups",current.id),{members:arrayUnion(...u)});
     toast("Convite enviado!");
-  } catch (e) { toast(e.message); }
+  }catch(e){toast(e.message)}
+};
+$("leaveBtn").onclick=async()=>{
+  if(!current)return;
+  const sp=current,label=sp.kind==="server"?"servidor":"grupo";
+  if(!confirm(`Sair do ${label} "${sp.name}"?`))return;
+  const ref=doc(db,sp.kind==="server"?"servers":"groups",sp.id),rest=sp.members.filter(u=>u!==me.uid);
+  chatUn?.();chanUn?.();chatUn=chanUn=null;lastMsgs=null;
+  try{
+    if(!rest.length)await deleteDoc(ref);
+    else await updateDoc(ref,{members:arrayRemove(me.uid),...(sp.ownerUid===me.uid?{ownerUid:rest[0]}:{})});
+    current=null;showMain("empty");side();toast(`Você saiu do ${label}`);
+  }catch(e){toast("Não foi possível sair: "+e.message);openSpace(sp)}
 };
 
-// ============ AMIGOS ============
-function listenFriends() {
-  unsubs.push(onSnapshot(
-    query(collection(db, "friendships"), where("users", "array-contains", me.uid)),
-    s => {
-      friendships = s.docs.map(d => ({ id: d.id, ...d.data() }));
-      friendships.forEach(f => f.users.forEach(u => ensureWatch(u)));
-      renderAll();
-    }
-  ));
+// ---------- amigos ----------
+function listenFriends(){
+  unsubs.push(onSnapshot(query(collection(db,"friendships"),where("users","array-contains",me.uid)),s=>{
+    friendships=s.docs.map(d=>({id:d.id,...d.data()}));friendships.forEach(f=>f.users.forEach(watch));renderAll();
+  }));
 }
-
-function friendRelation(uid) {
-  return friendships.find(f => f.id === fidOf(uid)) || null;
-}
-
-async function requestTo(uid) {
-  if (uid === me.uid) throw new Error("Você não pode adicionar a si mesmo");
-  const f = friendRelation(uid);
-  if (f?.status === "accepted") throw new Error("Vocês já são amigos");
-  if (f) {
-    if (f.requester === me.uid) throw new Error("Pedido já enviado");
-    return acceptFriend(f.id);  // a pessoa já tinha te mandado um pedido
-  }
-  await setDoc(doc(db, "friendships", fidOf(uid)), {
-    users: [me.uid, uid], requester: me.uid, status: "pending", createdAt: serverTimestamp()
-  });
+const rel=u=>friendships.find(f=>f.id===fidOf(u))||null;
+async function requestTo(u){
+  if(u===me.uid)throw new Error("Você não pode adicionar a si mesmo");
+  const f=rel(u);
+  if(f?.status==="accepted")throw new Error("Vocês já são amigos");
+  if(f){if(f.requester===me.uid)throw new Error("Pedido já enviado");return acceptF(f.id)}
+  await setDoc(doc(db,"friendships",fidOf(u)),{users:[me.uid,u],requester:me.uid,status:"pending",createdAt:serverTimestamp()});
   toast("Pedido de amizade enviado!");
 }
-
-async function acceptFriend(fid) {
-  await updateDoc(doc(db, "friendships", fid), { status: "accepted" });
-  toast("Vocês agora são amigos!");
-}
-
-async function removeFriend(fid) {
-  await deleteDoc(doc(db, "friendships", fid));
-  toast("Pronto");
-}
-
-function openFriends() {
-  showMain("friends");
-  document.querySelectorAll("#spaces .bubble").forEach(b => b.classList.remove("on"));
-  $("friendsBtn").classList.add("on");
-  renderFriends();
-}
-$("friendsBtn").onclick = openFriends;
-
-$("addFriendBtn").onclick = () => run(async () => {
-  const name = $("addFriendInput").value.trim().toLowerCase();
-  if (!name) return;
-  const s = await getDoc(doc(db, "usernames", name));
-  if (!s.exists()) throw new Error("Usuário não encontrado");
-  await requestTo(s.data().uid);
-  $("addFriendInput").value = "";
+async function acceptF(id){await updateDoc(doc(db,"friendships",id),{status:"accepted"});toast("Vocês agora são amigos!")}
+async function removeF(id){await deleteDoc(doc(db,"friendships",id));toast("Pronto")}
+$("friendsBtn").onclick=()=>{showMain("friends");document.querySelectorAll("#spaces .bubble").forEach(b=>b.classList.remove("on"));$("friendsBtn").classList.add("on");renderFriends()};
+$("addFriendBtn").onclick=()=>run(async()=>{
+  const n=$("addFriendInput").value.trim().toLowerCase();if(!n)return;
+  const s=await getDoc(doc(db,"usernames",n));if(!s.exists())throw new Error("Usuário não encontrado");
+  await requestTo(s.data().uid);$("addFriendInput").value="";
 });
-$("addFriendInput").onkeydown = e => { if (e.key === "Enter") $("addFriendBtn").click(); };
-
-function renderFriends() {
-  if (!me || !$("friendList")) return;
-  const other = f => f.users.find(u => u !== me.uid);
-  const row = (uid, acts) => {
-    ensureWatch(uid);
-    const p = profiles.get(uid);
-    return `<div class="frow">${avatarHTML(uid, nameOf(uid), "av sm")}
-      <div class="fInfo">
-        <b>${esc(nameOf(uid))}</b>
-        <small>@${esc(p?.username || "?")} · <span data-stxt="${esc(uid)}"></span></small>
-      </div>
-      <div class="fAct">${acts}</div>
-    </div>`;
-  };
-
-  const inc = friendships.filter(f => f.status === "pending" && f.requester !== me.uid);
-  const out = friendships.filter(f => f.status === "pending" && f.requester === me.uid);
-  const frs = friendships.filter(f => f.status === "accepted");
-
-  $("reqIn").innerHTML = inc.map(f => row(other(f),
-    `<button data-act="accept" data-fid="${esc(f.id)}">Aceitar</button>
-     <button class="sec" data-act="remove" data-fid="${esc(f.id)}">Recusar</button>`
-  )).join("") || '<p class="empt">Nenhum pedido recebido.</p>';
-
-  $("reqOut").innerHTML = out.map(f => row(other(f),
-    `<button class="sec" data-act="remove" data-fid="${esc(f.id)}">Cancelar</button>`
-  )).join("") || '<p class="empt">Nenhum pedido enviado.</p>';
-
-  $("friendList").innerHTML = frs.map(f => row(other(f),
-    `<button class="sec" data-act="profile" data-pid="${esc(other(f))}">Perfil</button>
-     <button class="danger" data-act="remove" data-fid="${esc(f.id)}" data-ask="Remover este amigo?">Remover</button>`
-  )).join("") || '<p class="empt">Você ainda não tem amigos. Envie um pedido acima.</p>';
-
-  $("friendCount").textContent = frs.length;
-  const badge = $("friendBadge");
-  badge.textContent = inc.length;
-  badge.classList.toggle("hidden", inc.length === 0);
-  paintDots();
+$("addFriendInput").onkeydown=e=>{if(e.key==="Enter")$("addFriendBtn").click()};
+function renderFriends(){
+  if(!me)return;
+  const o=f=>f.users.find(u=>u!==me.uid);
+  const row=(u,a)=>{watch(u);return`<div class="frow">${avHTML(u,nameOf(u),"av sm")}<div class="fInfo"><b>${esc(nameOf(u))}</b><small>@${esc(profiles.get(u)?.username||"?")} · <span data-stxt="${esc(u)}"></span></small></div><div class="fAct">${a}</div></div>`};
+  const inc=friendships.filter(f=>f.status==="pending"&&f.requester!==me.uid),out=friendships.filter(f=>f.status==="pending"&&f.requester===me.uid),fr=friendships.filter(f=>f.status==="accepted");
+  $("reqIn").innerHTML=inc.map(f=>row(o(f),`<button data-act="ok" data-fid="${esc(f.id)}">Aceitar</button><button class="sec" data-act="rm" data-fid="${esc(f.id)}">Recusar</button>`)).join("")||'<p class="empt">Nenhum pedido recebido.</p>';
+  $("reqOut").innerHTML=out.map(f=>row(o(f),`<button class="sec" data-act="rm" data-fid="${esc(f.id)}">Cancelar</button>`)).join("")||'<p class="empt">Nenhum pedido enviado.</p>';
+  $("friendList").innerHTML=fr.map(f=>row(o(f),`<button class="sec" data-act="pf" data-pid="${esc(o(f))}">Perfil</button><button class="danger" data-act="rm" data-ask="1" data-fid="${esc(f.id)}">Remover</button>`)).join("")||'<p class="empt">Você ainda não tem amigos. Envie um pedido acima.</p>';
+  $("friendCount").textContent=fr.length;$("friendBadge").textContent=inc.length;$("friendBadge").classList.toggle("hidden",!inc.length);paint();
 }
-
-$("friendsView").onclick = async e => {
-  const b = e.target.closest("button[data-act]");
-  if (!b) return;
-  const { act, fid, pid, ask: question } = b.dataset;
-  if (act === "profile") return openProfile(pid);
-  if (question && !confirm(question)) return;
-  try {
-    if (act === "accept") await acceptFriend(fid);
-    if (act === "remove") await removeFriend(fid);
-  } catch (err) {
-    toast("Não foi possível: " + err.message);
-  }
+$("friendsView").onclick=e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;const d=b.dataset;
+  if(d.act==="pf")return openProfile(d.pid);
+  if(d.ask&&!confirm("Remover este amigo?"))return;
+  run(()=>d.act==="ok"?acceptF(d.fid):removeF(d.fid));
 };
 
-// ============ PERFIL ============
-$("myAvatar").onclick = () => openProfile(me.uid);
-
-// clique em qualquer avatar (mensagens, membros, amigos) abre o perfil
-document.addEventListener("click", e => {
-  if (e.target.closest("#pModal")) return;
-  const el = e.target.closest("[data-uid]");
-  if (el && me) openProfile(el.dataset.uid);
-});
-
-$("pModal").onclick = e => { if (e.target.id === "pModal") closeProfile(); };
-
-function openProfile(uid) {
-  ensureWatch(uid);
-  profOpen = uid;
-  editMode = false;
-  fillView(uid);
-  $("pModal").classList.remove("hidden");
+// ---------- perfil ----------
+$("myAvatar").onclick=()=>openProfile(me.uid);
+document.addEventListener("click",e=>{if(e.target.closest("#pModal"))return;const el=e.target.closest("[data-uid]");if(el&&me)openProfile(el.dataset.uid)});
+$("pModal").onclick=e=>{if(e.target.id==="pModal")closeProfile()};
+function openProfile(u){watch(u);profOpen=u;editMode=false;fillView(u);$("pModal").classList.remove("hidden")}
+function closeProfile(){$("pModal").classList.add("hidden");profOpen=null;editMode=false}
+function relBtn(u){
+  if(u===me.uid)return"";const f=rel(u);
+  if(!f)return'<button id="pAdd">Adicionar amigo</button>';
+  if(f.status==="accepted")return'<button id="pRm" class="sec">Remover amigo</button>';
+  if(f.requester===me.uid)return'<button class="sec" disabled>Pedido enviado</button>';
+  return'<button id="pOk">Aceitar pedido</button>';
 }
-
-function closeProfile() {
-  $("pModal").classList.add("hidden");
-  profOpen = null;
-  editMode = false;
+function fillView(u){
+  const p=profiles.get(u),n=nameOf(u),since=p?.createdAt?.toDate?.()?.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})??"";
+  $("pBanner").style.background=banner(p);
+  $("pBody").innerHTML=`<div class="pIn">${avHTML(u,n,"av xl")}<h2>${esc(n)}</h2><div class="muted">@${esc(p?.username||"?")}</div>
+  <div class="stat"><i class="dot" data-dot="${esc(u)}"></i><span data-stxt="${esc(u)}"></span></div>
+  <p class="bio">${p?.bio?esc(p.bio):'<span class="muted">Sem bio ainda.</span>'}</p>${since?`<div class="muted">Membro desde ${esc(since)}</div>`:""}
+  <div class="pBtns">${u===me.uid?'<button id="pLogout" class="danger">Sair da conta</button><button id="pEdit">Editar perfil</button>':relBtn(u)}<button id="pClose" class="sec">Fechar</button></div></div>`;
+  paint();
 }
-
-function relBtn(uid) {
-  if (uid === me.uid) return "";
-  const f = friendRelation(uid);
-  if (!f) return '<button id="pAdd">Adicionar amigo</button>';
-  if (f.status === "accepted") return '<button id="pRemove" class="sec">Remover amigo</button>';
-  if (f.requester === me.uid) return '<button class="sec" disabled>Pedido enviado</button>';
-  return '<button id="pAccept">Aceitar pedido</button>';
-}
-
-function fillView(uid) {
-  const p = profiles.get(uid);
-  const isMe = uid === me.uid;
-  const name = nameOf(uid);
-  const since = p?.createdAt?.toDate?.()?.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) ?? "";
-  $("pBanner").style.background = bannerBg(p);
-  $("pBody").innerHTML = `
-    <div class="pInner">
-      ${avatarHTML(uid, name, "av xl")}
-      <h2>${esc(name)}</h2>
-      <div class="handle">@${esc(p?.username || "?")}</div>
-      <div class="pStat"><i class="dot" data-dot="${esc(uid)}"></i><span data-stxt="${esc(uid)}"></span></div>
-      <p class="bio">${p?.bio ? esc(p.bio) : '<span class="muted">Sem bio ainda.</span>'}</p>
-      ${since ? `<div class="muted">Membro desde ${esc(since)}</div>` : ""}
-      <div class="pBtns">
-        ${isMe
-          ? '<button id="pLogout" class="danger">Sair da conta</button><button id="pEdit">Editar perfil</button>'
-          : relBtn(uid)}
-        <button id="pClose" class="sec">Fechar</button>
-      </div>
-    </div>`;
-  paintDots();
-}
-
-function openEdit() {
-  const p = profiles.get(me.uid) || {};
-  editMode = true;
-  draft = { url: photo(me.uid), data: null, removed: false, banner: Number.isInteger(p.banner) ? p.banner : 0 };
-  $("pBody").innerHTML = `
-    <div class="pInner">
-      <h2 style="margin-top:20px">Editar perfil</h2>
-      <div class="editAv">
-        <div id="ePrev" class="av xl"></div>
-        <div class="col">
-          <label class="tbtn">Trocar foto<input id="eFile" type="file" accept="image/*" hidden></label>
-          <button id="eRemoveAv" class="sec sm">Remover foto</button>
-        </div>
-      </div>
-
-      <label>Nome de exibição</label>
-      <input id="eName" maxlength="32" value="${esc(p.displayName || p.username || "")}">
-
-      <label>Bio</label>
-      <textarea id="eBio" maxlength="160" rows="3">${esc(p.bio || "")}</textarea>
-
-      <label>Status</label>
-      <select id="eStatus">
-        ${STATUS_OPTS.map(([k, l]) => `<option value="${k}" ${(p.status || "online") === k ? "selected" : ""}>${l}</option>`).join("")}
-      </select>
-
-      <label>Cor do banner</label>
-      <div class="swatches">
-        ${BANNERS.map((b, i) => `<button class="sw" data-b="${i}" style="background:${b}"></button>`).join("")}
-      </div>
-
-      <div id="eErr" class="err"></div>
-      <div class="pBtns">
-        <button id="eCancel" class="sec">Cancelar</button>
-        <button id="eSave">Salvar</button>
-      </div>
-    </div>`;
+function openEdit(){
+  const p=profiles.get(me.uid)||{};editMode=true;
+  draft={url:pics(me.uid)[0]||"",data:null,removed:false,banner:Number.isInteger(p.banner)?p.banner:0};
+  $("pBody").innerHTML=`<div class="pIn"><h2 style="margin-top:20px">Editar perfil</h2>
+  <div class="editAv"><div id="ePrev" class="av xl"></div><div><label class="tbtn">Trocar foto<input id="eFile" type="file" accept="image/*" hidden></label><br><button id="eRmAv" class="sec sm">Remover foto</button></div></div>
+  <label>Nome de exibição</label><input id="eName" maxlength="32" value="${esc(p.displayName||p.username||"")}">
+  <label>Bio</label><textarea id="eBio" maxlength="160" rows="3">${esc(p.bio||"")}</textarea>
+  <label>Status</label><select id="eStatus">${STATUS.map(([k,l])=>`<option value="${k}" ${(p.status||"online")===k?"selected":""}>${l}</option>`).join("")}</select>
+  <label>Cor do banner</label><div class="sws">${BAN.map((b,i)=>`<button class="sw" data-b="${i}" style="background:${b}"></button>`).join("")}</div>
+  <div id="eErr" class="err"></div><div class="pBtns"><button id="eCancel" class="sec">Cancelar</button><button id="eSave">Salvar</button></div></div>`;
   paintEdit();
 }
-
-function paintEdit() {
-  const prev = $("ePrev");
-  const src = draft.data || draft.url;
-  const nm = $("eName")?.value || nameOf(me.uid, me.email || "?");
-  prev.style.background = src ? `url('${src}') center/cover` : grad(nm);
-  prev.textContent = src ? "" : initials(nm);
-  document.querySelectorAll(".sw").forEach(b => b.classList.toggle("on", +b.dataset.b === draft.banner));
-  $("pBanner").style.background = BANNERS[draft.banner] ?? BANNERS[0];
+function paintEdit(){
+  const s=draft.data||draft.url,n=$("eName")?.value||nameOf(me.uid,me.email||"?"),pv=$("ePrev");
+  pv.style.background=s?`url('${s}') center/cover`:grad(n);pv.textContent=s?"":ini(n);
+  document.querySelectorAll(".sw").forEach(b=>b.classList.toggle("on",+b.dataset.b===draft.banner));
+  $("pBanner").style.background=BAN[draft.banner]??BAN[0];
 }
-
-$("pBody").onclick = e => {
-  const sw = e.target.closest(".sw");
-  if (sw) { draft.banner = +sw.dataset.b; paintEdit(); return; }
-  const b = e.target.closest("button");
-  if (!b) return;
-  switch (b.id) {
-    case "pEdit": return openEdit();
-    case "pLogout": if (confirm("Sair da conta?")) { closeProfile(); signOut(auth); } return;
-    case "pClose":
-    case "eCancel": return closeProfile();
-    case "eRemoveAv": draft.data = null; draft.url = ""; draft.removed = true; return paintEdit();
-    case "eSave": return saveProfile();
-    case "pAdd": return run(() => requestTo(profOpen));
-    case "pAccept": return run(() => acceptFriend(fidOf(profOpen)));
-    case "pRemove": if (confirm("Remover este amigo?")) return run(() => removeFriend(fidOf(profOpen)));
+$("pBody").onclick=e=>{
+  const sw=e.target.closest(".sw");if(sw){draft.banner=+sw.dataset.b;return paintEdit()}
+  const b=e.target.closest("button");if(!b)return;
+  switch(b.id){
+    case"pEdit":return openEdit();
+    case"pLogout":if(confirm("Sair da conta?")){closeProfile();signOut(auth)}return;
+    case"pClose":case"eCancel":return closeProfile();
+    case"eRmAv":draft.data=null;draft.url="";draft.removed=true;return paintEdit();
+    case"eSave":return saveProfile();
+    case"pAdd":return run(()=>requestTo(profOpen));
+    case"pOk":return run(()=>acceptF(fidOf(profOpen)));
+    case"pRm":if(confirm("Remover este amigo?"))run(()=>removeF(fidOf(profOpen)));
   }
 };
-
-$("pBody").onchange = async e => {
-  if (e.target.id !== "eFile") return;
-  const f = e.target.files[0];
-  if (!f) return;
-  try {
-    draft.data = await resizeImage(f, 256);
-    draft.removed = false;
-    paintEdit();
-  } catch (err) {
-    $("eErr").textContent = err.message;
-  }
+$("pBody").onchange=async e=>{
+  if(e.target.id!=="eFile")return;const f=e.target.files[0];if(!f)return;
+  try{draft.data=await resizeImage(f);draft.removed=false;paintEdit()}catch(x){$("eErr").textContent=x.message}
 };
-
-$("pBody").oninput = e => { if (e.target.id === "eName") paintEdit(); };
-
-// Salva tudo no documento do próprio usuário (users/{uid}), inclusive a foto
-async function saveProfile() {
-  const displayName = $("eName").value.trim();
-  if (!displayName) { $("eErr").textContent = "Escreva um nome de exibição."; return; }
-  const avatar = draft.removed ? "" : (draft.data || draft.url || "");
-  try {
-    await setDoc(doc(db, "users", me.uid), {
-      displayName: displayName.slice(0, 32),
-      bio: $("eBio").value.trim().slice(0, 160),
-      status: $("eStatus").value,
-      banner: draft.banner,
-      avatar
-    }, { merge: true });
-    toast("Perfil salvo!");
-    editMode = false;
-    fillView(me.uid);
-  } catch (e) {
-    $("eErr").textContent = "Não foi possível salvar. Tente de novo.";
-  }
+$("pBody").oninput=e=>{if(e.target.id==="eName")paintEdit()};
+async function saveProfile(){
+  const name=$("eName").value.trim();if(!name){$("eErr").textContent="Escreva um nome de exibição.";return}
+  const patch={displayName:name.slice(0,32),bio:$("eBio").value.trim().slice(0,160),status:$("eStatus").value,banner:draft.banner};
+  if(draft.data)Object.assign(patch,{avatar:draft.data,avatarVer:Date.now(),avatarPending:true});
+  else if(draft.removed)Object.assign(patch,{avatar:"",avatarVer:Date.now(),avatarPending:false});
+  try{await setDoc(doc(db,"users",me.uid),patch,{merge:true});toast("Perfil salvo!");editMode=false;fillView(me.uid)}
+  catch{$("eErr").textContent="Não foi possível salvar. Tente de novo."}
 }
+
+// ---------- admin: foto vai para o GitHub (token só neste aparelho) ----------
+const ghCfg=()=>{try{return JSON.parse(localStorage.getItem("gh"))}catch{return null}};
+const base=c=>{if(c.site)return c.site.replace(/\/?$/,"/");const[o,r]=c.repo.split("/");return r.toLowerCase()===`${o.toLowerCase()}.github.io`?`https://${o}.github.io/`:`https://${o}.github.io/${r}/`};
+async function gh(method,path,body){
+  const c=ghCfg();if(!c?.token)throw new Error("Configure o GitHub primeiro");
+  const res=await fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`+(method==="GET"?`?ref=${encodeURIComponent(c.branch)}`:""),{
+    method,headers:{Authorization:"Bearer "+c.token,Accept:"application/vnd.github+json","Content-Type":"application/json"},
+    body:body?JSON.stringify({...body,branch:c.branch}):undefined});
+  if(method==="GET"&&res.status===404)return null;
+  if(!res.ok)throw new Error("GitHub respondeu "+res.status);
+  return res.json();
+}
+async function publishAvatar(uid){
+  const p=(await getDoc(doc(db,"users",uid))).data(),m=/^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(p?.avatar||"");
+  if(!m||!p.avatarVer)throw new Error("Foto inválida");
+  const path=`avatars/${uid}.jpg`,c=ghCfg(),old=await gh("GET",path);
+  await gh("PUT",path,{message:`Foto de ${p.username}`,content:m[1],...(old?.sha?{sha:old.sha}:{})});
+  await setDoc(doc(db,"avatarPub",uid),{url:`${base(c)}${path}?v=${p.avatarVer}`,ver:p.avatarVer,at:serverTimestamp()});
+  await updateDoc(doc(db,"users",uid),{avatarPending:false});
+}
+// o dono apaga a cópia do Firestore depois que a foto do GitHub carrega de verdade
+async function cleanupAvatar(){
+  const p=profiles.get(me?.uid),pub=pubs.get(me?.uid);
+  if(cleaning||!p?.avatar||!pub||pub.ver!==p.avatarVer)return;cleaning=true;
+  try{await new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=pub.url});await updateDoc(doc(db,"users",me.uid),{avatar:""})}
+  catch{}finally{cleaning=false}
+}
+async function autoPublish(){
+  if(autoBusy||localStorage.getItem("ghAuto")!=="1"||!ghCfg()?.token)return;autoBusy=true;
+  try{for(const p of[...pending]){const k=p.uid+":"+p.avatarVer;if(autoTried.has(k))continue;autoTried.add(k);
+    try{await publishAvatar(p.uid)}catch(e){toast("Auto-publicação falhou: "+e.message)}}}
+  finally{autoBusy=false}
+}
+function listenPending(){
+  unsubs.push(onSnapshot(query(collection(db,"users"),where("avatarPending","==",true)),s=>{
+    pending=s.docs.map(d=>({uid:d.id,...d.data()}));renderAdmin();autoPublish();
+  }));
+}
+function renderAdmin(){
+  const c=ghCfg();
+  $("ghStatus").textContent=c?.token?`GitHub configurado: ${c.repo} (${c.branch})`:"GitHub ainda não configurado neste aparelho.";
+  $("autoBtn").textContent="Publicação automática: "+(localStorage.getItem("ghAuto")==="1"?"ligada":"desligada");
+  $("pendCount").textContent=pending.length;$("adminBadge").textContent=pending.length;
+  $("adminBadge").classList.toggle("hidden",!pending.length);$("pubAllBtn").classList.toggle("hidden",!pending.length);
+  $("pendList").innerHTML=pending.map(p=>`<div class="frow"><div class="av sm" style="background:${DATA_OK.test(p.avatar||"")?`url('${p.avatar}') center/cover`:grad(p.username||"?")}"></div><div class="fInfo"><b>${esc(p.displayName||p.username)}</b><small>@${esc(p.username)}</small></div><div class="fAct"><button data-act="pub" data-pid="${esc(p.uid)}">Publicar</button><button class="sec" data-act="skip" data-pid="${esc(p.uid)}">Ignorar</button></div></div>`).join("")||'<p class="empt">Nenhuma foto pendente.</p>';
+}
+async function configGh(){
+  const o=ghCfg()||{};
+  const v=await ask({title:"Configurar GitHub",ok:"Salvar",fields:[{id:"repo",placeholder:"usuario/repositorio",value:o.repo},{id:"branch",placeholder:"branch (ex: main)",value:o.branch||"main"},{id:"token",type:"password",placeholder:o.token?"token (vazio = manter)":"token do GitHub"},{id:"site",placeholder:"URL do site (opcional)",value:o.site}]});
+  if(!v)return;
+  if(!/^[\w.-]+\/[\w.-]+$/.test(v.repo))return toast("Use o formato usuario/repositorio");
+  const token=v.token||o.token;if(!token)return toast("Cole o token do GitHub");
+  localStorage.setItem("gh",JSON.stringify({repo:v.repo,branch:v.branch||"main",token,site:v.site}));
+  renderAdmin();autoPublish();toast("GitHub salvo neste aparelho.");
+}
+$("adminBtn").onclick=()=>{showMain("admin");$("friendsBtn").classList.remove("on");document.querySelectorAll("#spaces .bubble").forEach(b=>b.classList.remove("on"));renderAdmin()};
+$("adminView").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="ghCfgBtn")return configGh();
+  if(b.id==="autoBtn"){localStorage.setItem("ghAuto",localStorage.getItem("ghAuto")==="1"?"0":"1");renderAdmin();return autoPublish()}
+  if(b.id==="pubAllBtn")return run(async()=>{for(const p of[...pending])await publishAvatar(p.uid);toast("Todas publicadas!")});
+  const u=b.dataset.pid;
+  if(b.dataset.act==="pub")return run(async()=>{toast("Publicando…");await publishAvatar(u);toast("Foto publicada! O site atualiza em cerca de 1 minuto.")});
+  if(b.dataset.act==="skip")return run(()=>updateDoc(doc(db,"users",u),{avatarPending:false}));
+};
 </script>
 </body>
 </html>
